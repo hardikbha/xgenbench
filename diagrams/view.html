@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XGenDet Architecture Diagrams</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a1a;
+            line-height: 1.6;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1565C0, #0D47A1);
+            color: white;
+            padding: 2rem 3rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .nav {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: white;
+            border-bottom: 1px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .nav button {
+            padding: 0.7rem 1.5rem;
+            border: 2px solid #1565C0;
+            background: white;
+            color: #1565C0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .nav button:hover {
+            background: #E3F2FD;
+        }
+
+        .nav button.active {
+            background: #1565C0;
+            color: white;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .diagram-section {
+            display: none;
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+        }
+
+        .diagram-section.active {
+            display: block;
+        }
+
+        .diagram-section h2 {
+            font-size: 1.5rem;
+            color: #1565C0;
+            margin-bottom: 0.5rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #E3F2FD;
+        }
+
+        .diagram-section .description {
+            color: #555;
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+            padding: 1rem 0;
+        }
+
+        .mermaid svg {
+            max-width: 100%;
+            height: auto;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .controls button {
+            padding: 0.4rem 1rem;
+            border: 1px solid #ccc;
+            background: #f5f5f5;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+        }
+
+        .controls button:hover {
+            background: #e0e0e0;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #999;
+            font-size: 0.85rem;
+        }
+
+        @media print {
+            .nav, .controls, .header, .footer {
+                display: none;
+            }
+            .diagram-section {
+                display: block !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+                box-shadow: none;
+                border: 1px solid #ddd;
+                margin-bottom: 3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>XGenDet: Architecture Diagrams</h1>
+        <p>Explainable Generalized AI-Generated Image Detection via Prototype-Guided Attention Decomposition</p>
+    </div>
+
+    <div class="nav">
+        <button class="active" onclick="showDiagram('arch')">Architecture Overview</button>
+        <button onclick="showDiagram('eval')">XGenBench Evaluation</button>
+        <button onclick="showDiagram('train')">Training Pipeline</button>
+        <button onclick="showDiagram('all')">Show All</button>
+    </div>
+
+    <div class="container">
+
+        <!-- Diagram 1: Architecture Overview -->
+        <div id="arch" class="diagram-section active">
+            <h2>1. Architecture Overview</h2>
+            <p class="description">Full pipeline from input image (224x224) through the frozen CLIP ViT-L/14 backbone with Forgery Prompt Tokens, Prototype-Guided Attention Decomposition (PGAD), heatmap generation, classification heads, and the optional MLLM explainability stage. All 8 outputs are shown.</p>
+            <div class="controls">
+                <button onclick="zoomDiagram('arch-mermaid', 1.2)">Zoom In</button>
+                <button onclick="zoomDiagram('arch-mermaid', 1/1.2)">Zoom Out</button>
+                <button onclick="resetZoom('arch-mermaid')">Reset</button>
+            </div>
+            <div id="arch-mermaid" class="mermaid" data-scale="1">
+%%{ init: { 'theme': 'base', 'themeVariables': { 'primaryColor': '#E8F4FD', 'primaryTextColor': '#1a1a1a', 'primaryBorderColor': '#2196F3', 'secondaryColor': '#FFF3E0', 'tertiaryColor': '#E8F5E9', 'lineColor': '#455A64', 'fontSize': '14px' } } }%%
+
+graph TD
+    INPUT["&lt;b&gt;Input Image&lt;/b&gt;&lt;br/&gt;224 x 224 x 3"]
+    style INPUT fill:#BBDEFB,stroke:#1565C0,stroke-width:3px,color:#000
+
+    INPUT --> ORIG["Original Image"]
+    INPUT --> SHUF["Patch-Shuffled Image&lt;br/&gt;D3 technique"]
+    style ORIG fill:#E3F2FD,stroke:#1976D2,stroke-width:2px,color:#000
+    style SHUF fill:#E3F2FD,stroke:#1976D2,stroke-width:2px,color:#000
+
+    subgraph STAGE1["STAGE 1: Detection Backbone  ~20ms / ~1.2M trainable params"]
+        direction TB
+
+        subgraph BACKBONE["Frozen CLIP ViT-L/14  304M params frozen"]
+            direction TB
+            PE1["Patch Embedding&lt;br/&gt;Conv2d 3,1024,14,14&lt;br/&gt;+ Positional Embeddings"]
+            FPT["8 Forgery Prompt Tokens&lt;br/&gt;Learnable 8x1024 = 8192 params&lt;br/&gt;+ Prompt Positional Embeddings"]
+            VIT["ViT Transformer 24 layers&lt;br/&gt;LayerNorm tuning ~110K params&lt;br/&gt;Attention hooks at layers 6 12 18 23"]
+            PE1 --> FPT --> VIT
+        end
+
+        ORIG --> PE1
+        SHUF --> PE2["Patch Embedding shared weights"]
+        PE2 --> VIT2["ViT Transformer shared weights LN tuned"]
+        style PE2 fill:#E8EAF6,stroke:#3F51B5,stroke-width:1px,color:#000
+        style VIT2 fill:#E8EAF6,stroke:#3F51B5,stroke-width:1px,color:#000
+
+        VIT --> CLS_O["CLS_orig B,1024"]
+        VIT --> PATCHES["256 Patch Tokens B,256,1024"]
+        VIT --> ATTN_O["Attention Maps layers 6,12,18,23"]
+        VIT2 --> CLS_S["CLS_shuffled B,1024"]
+        VIT2 --> ATTN_S["Shuffled Attention Maps"]
+
+        style CLS_O fill:#F3E5F5,stroke:#7B1FA2,stroke-width:1px,color:#000
+        style PATCHES fill:#F3E5F5,stroke:#7B1FA2,stroke-width:1px,color:#000
+        style ATTN_O fill:#F3E5F5,stroke:#7B1FA2,stroke-width:1px,color:#000
+        style CLS_S fill:#F3E5F5,stroke:#7B1FA2,stroke-width:1px,color:#000
+        style ATTN_S fill:#F3E5F5,stroke:#7B1FA2,stroke-width:1px,color:#000
+
+        subgraph PGAD["PGAD Module  128 Prototypes / 214K params"]
+            direction TB
+            PROJ["Projection Linear 1024 to 128 + LN + GELU"]
+
+            subgraph BANKS["6 Semantic Attribute Banks"]
+                direction LR
+                B1["Texture 0-21"]
+                B2["Edges 21-43"]
+                B3["Color 43-64"]
+                B4["Geometry 64-86"]
+                B5["Semantics 86-107"]
+                B6["Frequency 107-128"]
+            end
+
+            XATTN["Multi-Head Cross-Attention&lt;br/&gt;4 heads 32-dim each&lt;br/&gt;Q=Prototypes K,V=Patches"]
+            PROJ --> XATTN
+        end
+
+        PATCHES --> PROJ
+
+        XATTN --> PACT["Proto Activations B,128"]
+        XATTN --> SMAPS["Spatial Maps B,128,16,16"]
+        XATTN --> ATTR["Attribute Scores B,6"]
+
+        style PACT fill:#FFF9C4,stroke:#F9A825,stroke-width:2px,color:#000
+        style SMAPS fill:#FFF9C4,stroke:#F9A825,stroke-width:2px,color:#000
+        style ATTR fill:#FFF9C4,stroke:#F9A825,stroke-width:2px,color:#000
+
+        subgraph HEATGEN["Heatmap Generator  1269 params"]
+            direction TB
+            SRC1["Source 1: Attention Rollout&lt;br/&gt;forgery prompt to patches"]
+            SRC2["Source 2: Shuffle Difference&lt;br/&gt;attn_orig minus attn_shuffled"]
+            SRC3["Source 3: Prototype Spatial Maps&lt;br/&gt;weighted by top-K activations"]
+            FUSE["Learned Fusion Conv2d 3-16-1&lt;br/&gt;Upsample to 224x224"]
+            SRC1 --> FUSE
+            SRC2 --> FUSE
+            SRC3 --> FUSE
+        end
+
+        ATTN_O --> SRC1
+        ATTN_O --> SRC2
+        ATTN_S --> SRC2
+        SMAPS --> SRC3
+        PACT --> SRC3
+
+        FUSE --> HMAP["Forgery Heatmap B,1,224,224"]
+        style HMAP fill:#FFCDD2,stroke:#C62828,stroke-width:2px,color:#000
+
+        HMAP --> HSTATS["Heatmap Statistics 32-dim"]
+        style HSTATS fill:#FFECB3,stroke:#FF8F00,stroke-width:1px,color:#000
+
+        subgraph CLASSHEAD["Classification Head  907K params"]
+            direction TB
+            CONCAT["Concat: CLS_orig CLS_shuf&lt;br/&gt;Proto_pool Heatmap_stats Attr_scores"]
+            BHEAD["Binary Head&lt;br/&gt;Linear-GELU-Dropout-LN-Linear-GELU-Linear 1"]
+            FHEAD["Family Head&lt;br/&gt;Linear-GELU-Dropout-LN-Linear 4"]
+            CONCAT --> BHEAD
+            CONCAT --> FHEAD
+        end
+
+        CLS_O --> CONCAT
+        CLS_S --> CONCAT
+        PACT --> CONCAT
+        HSTATS --> CONCAT
+        ATTR --> CONCAT
+
+        BHEAD --> BLOGIT["Binary Logit B,1"]
+        FHEAD --> FLOGIT["Family Logit B,4&lt;br/&gt;Real/GAN/Diffusion/AR"]
+        BLOGIT --> TSCALE["Temperature Scaling&lt;br/&gt;sigmoid logit/T"]
+        TSCALE --> CONF["Calibrated Confidence B,1"]
+
+        style BLOGIT fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+        style FLOGIT fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+        style CONF fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+    end
+
+    style STAGE1 fill:#F5F5F5,stroke:#37474F,stroke-width:3px,color:#000
+    style BACKBONE fill:#E8EAF6,stroke:#3F51B5,stroke-width:2px,color:#000
+    style PGAD fill:#FFF8E1,stroke:#FF8F00,stroke-width:2px,color:#000
+    style BANKS fill:#FFFDE7,stroke:#FBC02D,stroke-width:1px,color:#000
+    style HEATGEN fill:#FCE4EC,stroke:#C62828,stroke-width:2px,color:#000
+    style CLASSHEAD fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000
+
+    subgraph S1OUT["Stage 1 Outputs - 6 outputs at ~20ms"]
+        direction LR
+        O1["1 Binary Prediction&lt;br/&gt;REAL or FAKE"]
+        O2["2 Calibrated Confidence&lt;br/&gt;0.0 to 1.0"]
+        O3["3 Generator Family&lt;br/&gt;Real/GAN/Diff/AR"]
+        O4["4 Spatial Heatmap&lt;br/&gt;224x224 WHERE"]
+        O5["5 Attribute Scores&lt;br/&gt;6 dims WHY"]
+        O6["6 Proto Activations&lt;br/&gt;128 scores WHAT"]
+    end
+    style S1OUT fill:#E0F7FA,stroke:#00695C,stroke-width:2px,color:#000
+    style O1 fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+    style O2 fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+    style O3 fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+    style O4 fill:#FFCDD2,stroke:#C62828,stroke-width:1px,color:#000
+    style O5 fill:#FFF9C4,stroke:#F9A825,stroke-width:1px,color:#000
+    style O6 fill:#FFF9C4,stroke:#F9A825,stroke-width:1px,color:#000
+
+    BLOGIT --> O1
+    CONF --> O2
+    FLOGIT --> O3
+    HMAP --> O4
+    ATTR --> O5
+    PACT --> O6
+
+    subgraph STAGE2["STAGE 2: MLLM Explainability - Optional ~2-5s"]
+        direction TB
+        PROMPT["Structured Forensic Prompt&lt;br/&gt;Prediction + confidence + family + attrs"]
+        OVERLAY["Heatmap Overlay on original image"]
+        MLLM["Qwen2.5-VL-7B-Instruct + LoRA&lt;br/&gt;r=16 alpha=32&lt;br/&gt;targets: q_proj v_proj&lt;br/&gt;~8M LoRA params"]
+        IMG2["Original Image"]
+        PROMPT --> MLLM
+        OVERLAY --> MLLM
+        IMG2 --> MLLM
+    end
+    style STAGE2 fill:#FFF3E0,stroke:#E65100,stroke-width:3px,color:#000
+    style MLLM fill:#FFE0B2,stroke:#E65100,stroke-width:2px,color:#000
+
+    O1 --> PROMPT
+    O2 --> PROMPT
+    O3 --> PROMPT
+    O5 --> PROMPT
+    O4 --> OVERLAY
+    INPUT --> IMG2
+
+    MLLM --> O7["7 Refined Attribute Scores&lt;br/&gt;6 MLLM-refined dims"]
+    MLLM --> O8["8 NL Explanation&lt;br/&gt;2-4 sentence forensic reasoning"]
+    style O7 fill:#FFE0B2,stroke:#E65100,stroke-width:2px,color:#000
+    style O8 fill:#FFE0B2,stroke:#E65100,stroke-width:2px,color:#000
+
+    subgraph FINAL["XGenDet: All 8 Outputs"]
+        direction LR
+        F1["1 Prediction"]
+        F2["2 Confidence"]
+        F3["3 Family"]
+        F4["4 Heatmap"]
+        F5["5 Attributes"]
+        F6["6 Prototypes"]
+        F7["7 Refined Attrs"]
+        F8["8 Explanation"]
+    end
+    style FINAL fill:#E8F5E9,stroke:#1B5E20,stroke-width:3px,color:#000
+    style F1 fill:#A5D6A7,stroke:#2E7D32,stroke-width:1px,color:#000
+    style F2 fill:#A5D6A7,stroke:#2E7D32,stroke-width:1px,color:#000
+    style F3 fill:#A5D6A7,stroke:#2E7D32,stroke-width:1px,color:#000
+    style F4 fill:#EF9A9A,stroke:#C62828,stroke-width:1px,color:#000
+    style F5 fill:#FFF59D,stroke:#F9A825,stroke-width:1px,color:#000
+    style F6 fill:#FFF59D,stroke:#F9A825,stroke-width:1px,color:#000
+    style F7 fill:#FFCC80,stroke:#E65100,stroke-width:1px,color:#000
+    style F8 fill:#FFCC80,stroke:#E65100,stroke-width:1px,color:#000
+
+    O1 --> F1
+    O2 --> F2
+    O3 --> F3
+    O4 --> F4
+    O5 --> F5
+    O6 --> F6
+    O7 --> F7
+    O8 --> F8
+            </div>
+        </div>
+
+        <!-- Diagram 2: XGenBench Evaluation -->
+        <div id="eval" class="diagram-section">
+            <h2>2. XGenBench: 5-Dimension Evaluation Framework</h2>
+            <p class="description">The first multi-dimensional benchmark for explainable generalized AI-generated image detection, evaluating detectors across Detect, Locate, Attribute, Explain, and Robust dimensions with standardized metrics and evaluation splits.</p>
+            <div class="controls">
+                <button onclick="zoomDiagram('eval-mermaid', 1.2)">Zoom In</button>
+                <button onclick="zoomDiagram('eval-mermaid', 1/1.2)">Zoom Out</button>
+                <button onclick="resetZoom('eval-mermaid')">Reset</button>
+            </div>
+            <div id="eval-mermaid" class="mermaid" data-scale="1">
+%%{ init: { 'theme': 'base', 'themeVariables': { 'primaryColor': '#E8F4FD', 'primaryTextColor': '#1a1a1a', 'primaryBorderColor': '#2196F3', 'lineColor': '#455A64', 'fontSize': '14px' } } }%%
+
+graph TD
+    TITLE["XGenBench: 5-Dimension Evaluation Framework&lt;br/&gt;First Multi-Dimensional Benchmark for&lt;br/&gt;Explainable Generalized Detection"]
+    style TITLE fill:#1565C0,stroke:#0D47A1,stroke-width:3px,color:#fff
+
+    subgraph TESTDATA["Test Data"]
+        direction LR
+        TD1["50K+ Images"]
+        TD2["10K Pixel Masks"]
+        TD3["50K Attr Annotations"]
+        TD4["50K NL Explanations"]
+    end
+    style TESTDATA fill:#E3F2FD,stroke:#1976D2,stroke-width:2px,color:#000
+    style TD1 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style TD2 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style TD3 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style TD4 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+
+    TITLE --> TESTDATA
+
+    DETECTOR["Detector Under Test&lt;br/&gt;XGenDet / D3 / GAPL / NPR&lt;br/&gt;LNCLIP-DF / FakeShield / GradCAM"]
+    style DETECTOR fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000
+
+    TESTDATA --> DETECTOR
+
+    DETECTOR --> DIM1
+    DETECTOR --> DIM2
+    DETECTOR --> DIM3
+    DETECTOR --> DIM4
+    DETECTOR --> DIM5
+
+    subgraph DIM1BOX["Dimension 1: DETECT"]
+        DIM1["Is it Real or Fake?"]
+        DIM1 --> D1M1["Accuracy"]
+        DIM1 --> D1M2["Average Precision AP"]
+        DIM1 --> D1M3["AUC-ROC"]
+        DIM1 --> D1M4["F1 Score"]
+    end
+    style DIM1BOX fill:#E8F5E9,stroke:#2E7D32,stroke-width:3px,color:#000
+    style DIM1 fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+    style D1M1 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+    style D1M2 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+    style D1M3 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+    style D1M4 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+
+    subgraph DIM2BOX["Dimension 2: LOCATE"]
+        DIM2["Where are the artifacts?"]
+        DIM2 --> D2M1["IoU"]
+        DIM2 --> D2M2["Pixel-AP"]
+        DIM2 --> D2M3["Pointing Game"]
+    end
+    style DIM2BOX fill:#FCE4EC,stroke:#C62828,stroke-width:3px,color:#000
+    style DIM2 fill:#FFCDD2,stroke:#C62828,stroke-width:2px,color:#000
+    style D2M1 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+    style D2M2 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+    style D2M3 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+
+    subgraph DIM3BOX["Dimension 3: ATTRIBUTE"]
+        DIM3["What type of artifacts?"]
+        DIM3 --> D3M1["MAE vs annotations"]
+        DIM3 --> D3M2["Spearman Correlation"]
+    end
+    style DIM3BOX fill:#FFF8E1,stroke:#FF8F00,stroke-width:3px,color:#000
+    style DIM3 fill:#FFE082,stroke:#FF8F00,stroke-width:2px,color:#000
+    style D3M1 fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+    style D3M2 fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+
+    subgraph DIM4BOX["Dimension 4: EXPLAIN"]
+        DIM4["Why is it fake?"]
+        DIM4 --> D4M1["ROUGE-L"]
+        DIM4 --> D4M2["GPT-4 Judge 1-10"]
+    end
+    style DIM4BOX fill:#E8EAF6,stroke:#3F51B5,stroke-width:3px,color:#000
+    style DIM4 fill:#C5CAE9,stroke:#3F51B5,stroke-width:2px,color:#000
+    style D4M1 fill:#9FA8DA,stroke:#3949AB,stroke-width:1px,color:#000
+    style D4M2 fill:#9FA8DA,stroke:#3949AB,stroke-width:1px,color:#000
+
+    subgraph DIM5BOX["Dimension 5: ROBUST"]
+        DIM5["Does it survive degradation?"]
+        DIM5 --> D5M1["JPEG Q: 30 50 70 90 100"]
+        DIM5 --> D5M2["Blur sigma: 0.5 1.0 1.5 2.0"]
+        DIM5 --> D5M3["Resize: 50% 75% 100% 150%"]
+        DIM5 --> D5M4["Social: Instagram Twitter WeChat"]
+    end
+    style DIM5BOX fill:#F3E5F5,stroke:#7B1FA2,stroke-width:3px,color:#000
+    style DIM5 fill:#CE93D8,stroke:#7B1FA2,stroke-width:2px,color:#000
+    style D5M1 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+    style D5M2 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+    style D5M3 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+    style D5M4 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+
+    subgraph SPLITS["Evaluation Splits"]
+        direction LR
+        SP1["In-Domain 8 gen&lt;br/&gt;ADM BigGAN GLIDE LDM&lt;br/&gt;Midjourney ProGAN VQDM Wukong"]
+        SP2["Out-of-Domain 12 gen&lt;br/&gt;CRN CycleGAN DALL-E DeepFake&lt;br/&gt;GauGAN IMLE SAN SeeingDark&lt;br/&gt;StarGAN StyleGAN StyleGAN2 WFIR"]
+        SP3["Cross-Dataset&lt;br/&gt;DF40 40 generators&lt;br/&gt;CommunityForensics 4700+ gen"]
+    end
+    style SPLITS fill:#ECEFF1,stroke:#455A64,stroke-width:2px,color:#000
+    style SP1 fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+    style SP2 fill:#FFCDD2,stroke:#C62828,stroke-width:1px,color:#000
+    style SP3 fill:#FFE082,stroke:#FF8F00,stroke-width:1px,color:#000
+
+    DIM1BOX --> SPLITS
+    DIM2BOX --> SPLITS
+    DIM3BOX --> SPLITS
+    DIM4BOX --> SPLITS
+    DIM5BOX --> SPLITS
+
+    subgraph REPORT["XGenBench Scorecard"]
+        direction LR
+        RADAR["Radar Chart&lt;br/&gt;5-dim profile per detector"]
+        TABLES["Per-Generator Tables"]
+        RANK["Overall Ranking"]
+    end
+    style REPORT fill:#E0F2F1,stroke:#00695C,stroke-width:3px,color:#000
+    style RADAR fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style TABLES fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style RANK fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+
+    SPLITS --> REPORT
+            </div>
+        </div>
+
+        <!-- Diagram 3: Training Pipeline -->
+        <div id="train" class="diagram-section">
+            <h2>3. Training Pipeline</h2>
+            <p class="description">Two-stage training procedure: Stage 1 trains the lightweight detection backbone (~1.2M params) with a 7-component loss function, followed by post-hoc temperature calibration, an annotation pipeline, and Stage 2 MLLM fine-tuning with LoRA (~8M params).</p>
+            <div class="controls">
+                <button onclick="zoomDiagram('train-mermaid', 1.2)">Zoom In</button>
+                <button onclick="zoomDiagram('train-mermaid', 1/1.2)">Zoom Out</button>
+                <button onclick="resetZoom('train-mermaid')">Reset</button>
+            </div>
+            <div id="train-mermaid" class="mermaid" data-scale="1">
+%%{ init: { 'theme': 'base', 'themeVariables': { 'primaryColor': '#E8F4FD', 'primaryTextColor': '#1a1a1a', 'primaryBorderColor': '#2196F3', 'lineColor': '#455A64', 'fontSize': '14px' } } }%%
+
+graph TD
+    subgraph TRAINDATA["Training Data - 8 In-Domain Generators"]
+        direction LR
+        G1["ADM"]
+        G2["BigGAN"]
+        G3["GLIDE"]
+        G4["LDM"]
+        G5["Midjourney"]
+        G6["ProGAN"]
+        G7["VQDM"]
+        G8["Wukong"]
+        GREAL["+ REAL images"]
+    end
+    style TRAINDATA fill:#E3F2FD,stroke:#1565C0,stroke-width:3px,color:#000
+    style G1 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G2 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G3 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G4 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G5 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G6 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G7 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G8 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style GREAL fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+
+    AUG["Data Augmentation&lt;br/&gt;JPEG Q30-100 p=0.5 / Blur sigma 0.1-3.0 p=0.5&lt;br/&gt;HFlip + CLIP normalization"]
+    style AUG fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000
+
+    TRAINDATA --> AUG
+
+    subgraph STAGE1["STAGE 1 TRAINING  ~2-4 hours on H100"]
+        direction TB
+
+        subgraph FROZEN["Frozen Components - 304M params lr=0"]
+            CLIP["CLIP ViT-L/14&lt;br/&gt;patch embed / self-attention / MLP&lt;br/&gt;ALL FROZEN"]
+        end
+        style FROZEN fill:#ECEFF1,stroke:#78909C,stroke-width:2px,color:#000
+        style CLIP fill:#CFD8DC,stroke:#546E7A,stroke-width:1px,color:#000
+
+        subgraph TRAINABLE["Trainable Components - ~1.2M params total"]
+            direction TB
+            T1["Forgery Prompt Tokens&lt;br/&gt;8192 params / lr=1e-4"]
+            T2["LayerNorm Tuning&lt;br/&gt;102400 params / lr=1e-6"]
+            T3["PGAD Prototype Module&lt;br/&gt;214400 params / lr=1e-4"]
+            T4["Heatmap Generator&lt;br/&gt;1269 params / lr=1e-4"]
+            T5["Classification Head&lt;br/&gt;907014 params / lr=1e-4"]
+        end
+        style TRAINABLE fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000
+        style T1 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T2 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T3 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T4 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T5 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+
+        FWD["Forward Pass"]
+        CLIP --> FWD
+        T1 --> FWD
+        T2 --> FWD
+        T3 --> FWD
+        T4 --> FWD
+        T5 --> FWD
+
+        subgraph LOSSES["7-Component Loss Function"]
+            direction TB
+            LTOTAL["L_total = L_cls + 0.5 L_family + 0.3 L_div&lt;br/&gt;+ 0.2 L_compact + 0.3 L_heatmap + 0.1 L_attr + 0.2 L_calib"]
+            L1["L_cls BCEWithLogits&lt;br/&gt;binary real/fake"]
+            L2["L_family x0.5&lt;br/&gt;CrossEntropy 4-way"]
+            L3["L_div x0.3&lt;br/&gt;prototype diversity"]
+            L4["L_compact x0.2&lt;br/&gt;sharp activations"]
+            L5["L_heatmap x0.3&lt;br/&gt;self-supervised BCE"]
+            L6["L_attr x0.1&lt;br/&gt;margin separation"]
+            L7["L_calib x0.2&lt;br/&gt;FocalLoss"]
+        end
+        style LOSSES fill:#FCE4EC,stroke:#C62828,stroke-width:2px,color:#000
+        style LTOTAL fill:#FFCDD2,stroke:#C62828,stroke-width:2px,color:#000
+        style L1 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L2 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L3 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L4 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L5 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L6 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L7 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+
+        FWD --> LOSSES
+
+        subgraph OPTIM["Optimizer and Schedule"]
+            direction LR
+            OPT["AdamW&lt;br/&gt;lr=1e-4 new / 1e-6 LN&lt;br/&gt;weight_decay=0.01"]
+            SCHED["CosineAnnealingLR&lt;br/&gt;500-step warmup&lt;br/&gt;15 epochs"]
+            ES["Early Stopping&lt;br/&gt;patience=3&lt;br/&gt;monitor OOD avg AP"]
+        end
+        style OPTIM fill:#E8EAF6,stroke:#3F51B5,stroke-width:2px,color:#000
+        style OPT fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+        style SCHED fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+        style ES fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+
+        LOSSES --> OPTIM
+
+        VAL["Validation: 12 OOD generators&lt;br/&gt;never seen during training&lt;br/&gt;Target: over 88% Acc / over 0.90 AP"]
+        style VAL fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000
+        OPTIM --> VAL
+    end
+    style STAGE1 fill:#F5F5F5,stroke:#37474F,stroke-width:3px,color:#000
+
+    AUG --> STAGE1
+
+    CKPT1["Stage 1 Checkpoint&lt;br/&gt;best_model.pth ~1.2M params"]
+    style CKPT1 fill:#1565C0,stroke:#0D47A1,stroke-width:2px,color:#fff
+    VAL --> CKPT1
+
+    subgraph CALIB["Post-Hoc Calibration"]
+        direction TB
+        CALDATA["Calibration Set 1000 img/gen"]
+        CALPROC["Temperature Scaling&lt;br/&gt;optimize T to minimize NLL"]
+        CALMET["Report ECE / MCE / Brier&lt;br/&gt;before vs after"]
+        CALDATA --> CALPROC --> CALMET
+    end
+    style CALIB fill:#FFF8E1,stroke:#FF8F00,stroke-width:3px,color:#000
+    style CALDATA fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+    style CALPROC fill:#FFE082,stroke:#FF8F00,stroke-width:2px,color:#000
+    style CALMET fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+    CKPT1 --> CALIB
+
+    subgraph ANNOTATE["Annotation Pipeline ~$145 for 50K"]
+        direction TB
+        ANN1["Run Stage 1 on 50K images"]
+        ANN2["GPT-4o API generates&lt;br/&gt;attributes + explanations"]
+        ANN3["Human review 5K samples 10%"]
+        ANNOUT["train.jsonl&lt;br/&gt;50K annotated triplets"]
+        ANN1 --> ANN2 --> ANN3 --> ANNOUT
+    end
+    style ANNOTATE fill:#E0F7FA,stroke:#00695C,stroke-width:3px,color:#000
+    style ANN1 fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style ANN2 fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style ANN3 fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style ANNOUT fill:#80CBC4,stroke:#00695C,stroke-width:2px,color:#000
+    CKPT1 --> ANNOTATE
+
+    subgraph STAGE2["STAGE 2 TRAINING: MLLM  ~6-8 hours on H100"]
+        direction TB
+        subgraph MLLMF["Frozen"]
+            QWEN["Qwen2.5-VL-7B-Instruct ~7B frozen"]
+        end
+        style MLLMF fill:#ECEFF1,stroke:#78909C,stroke-width:2px,color:#000
+        style QWEN fill:#CFD8DC,stroke:#546E7A,stroke-width:1px,color:#000
+
+        subgraph MLLMT["Trainable LoRA Adapters"]
+            LORA["LoRA r=16 alpha=32&lt;br/&gt;q_proj v_proj targets&lt;br/&gt;~8M params 0.1% of 7B"]
+        end
+        style MLLMT fill:#FFE0B2,stroke:#E65100,stroke-width:2px,color:#000
+        style LORA fill:#FFCC80,stroke:#E65100,stroke-width:2px,color:#000
+
+        S2IN["Input: image + heatmap overlay&lt;br/&gt;+ forensic prompt with S1 outputs"]
+        S2TGT["Target: attributes + NL explanation"]
+        S2LOSS["Causal LM Loss on target tokens"]
+        S2OPT["AdamW lr=2e-5 / 3 epochs / grad_accum=8"]
+
+        QWEN --> S2IN
+        LORA --> S2IN
+        S2IN --> S2TGT --> S2LOSS --> S2OPT
+    end
+    style STAGE2 fill:#FFF3E0,stroke:#E65100,stroke-width:3px,color:#000
+    ANNOUT --> STAGE2
+
+    CKPT2["Stage 2 Checkpoint&lt;br/&gt;lora_weights/ ~8M LoRA params"]
+    style CKPT2 fill:#E65100,stroke:#BF360C,stroke-width:2px,color:#fff
+    S2OPT --> CKPT2
+
+    subgraph DEPLOY["Deployment-Ready XGenDet"]
+        direction LR
+        DEP1["Stage 1&lt;br/&gt;~1.2M params / ~20ms&lt;br/&gt;6 outputs"]
+        DEP2["Calibration&lt;br/&gt;Temperature T"]
+        DEP3["Stage 2 Optional&lt;br/&gt;~8M LoRA / ~2-5s&lt;br/&gt;2 extra outputs"]
+    end
+    style DEPLOY fill:#E8F5E9,stroke:#1B5E20,stroke-width:3px,color:#000
+    style DEP1 fill:#A5D6A7,stroke:#2E7D32,stroke-width:2px,color:#000
+    style DEP2 fill:#FFF59D,stroke:#F9A825,stroke-width:2px,color:#000
+    style DEP3 fill:#FFCC80,stroke:#E65100,stroke-width:2px,color:#000
+
+    CKPT1 --> DEP1
+    CALMET --> DEP2
+    CKPT2 --> DEP3
+
+    SUMMARY["Total Trainable: Stage 1 = 1,233,275  0.4% backbone&lt;br/&gt;Stage 2 LoRA = ~8M  0.1% of 7B&lt;br/&gt;Combined ~9.2M params"]
+    style SUMMARY fill:#1565C0,stroke:#0D47A1,stroke-width:2px,color:#fff
+    DEPLOY --> SUMMARY
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>XGenDet: Explainable Generalized AI-Generated Image Detection via Prototype-Guided Attention Decomposition</p>
+        <p>NeurIPS 2026 / ECCV 2026</p>
+    </div>
+
+    <!-- Mermaid.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+    <script>
+        // Initialize Mermaid
+        mermaid.initialize({
+            startOnLoad: true,
+            theme: 'base',
+            securityLevel: 'loose',
+            flowchart: {
+                useMaxWidth: true,
+                htmlLabels: true,
+                curve: 'basis',
+                padding: 20,
+                nodeSpacing: 30,
+                rankSpacing: 50
+            },
+            themeVariables: {
+                fontSize: '14px',
+                fontFamily: '-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial, sans-serif'
+            }
+        });
+
+        // Navigation
+        function showDiagram(id) {
+            const sections = document.querySelectorAll('.diagram-section');
+            const buttons = document.querySelectorAll('.nav button');
+
+            if (id === 'all') {
+                sections.forEach(s => s.classList.add('active'));
+                buttons.forEach(b => b.classList.remove('active'));
+                buttons[3].classList.add('active');
+            } else {
+                sections.forEach(s => s.classList.remove('active'));
+                document.getElementById(id).classList.add('active');
+                buttons.forEach(b => b.classList.remove('active'));
+                const idx = id === 'arch' ? 0 : id === 'eval' ? 1 : 2;
+                buttons[idx].classList.add('active');
+            }
+        }
+
+        // Zoom controls
+        function zoomDiagram(elementId, factor) {
+            const el = document.getElementById(elementId);
+            let scale = parseFloat(el.dataset.scale) || 1;
+            scale *= factor;
+            scale = Math.max(0.3, Math.min(3, scale));
+            el.dataset.scale = scale;
+            const svg = el.querySelector('svg');
+            if (svg) {
+                svg.style.transform = `scale(${scale})`;
+                svg.style.transformOrigin = 'top center';
+            }
+        }
+
+        function resetZoom(elementId) {
+            const el = document.getElementById(elementId);
+            el.dataset.scale = 1;
+            const svg = el.querySelector('svg');
+            if (svg) {
+                svg.style.transform = 'scale(1)';
+            }
+        }
+    </script>
+</body>
+</html>

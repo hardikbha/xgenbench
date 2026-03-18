@@ -1,0 +1,217 @@
+%%{ init: { 'theme': 'base', 'themeVariables': { 'primaryColor': '#E8F4FD', 'primaryTextColor': '#1a1a1a', 'primaryBorderColor': '#2196F3', 'lineColor': '#455A64', 'fontSize': '14px' } } }%%
+
+graph TD
+    %% ===== TRAINING DATA =====
+    subgraph TRAINDATA["<b>Training Data (8 In-Domain Generators)</b>"]
+        direction LR
+        G1["ADM"]
+        G2["BigGAN"]
+        G3["GLIDE"]
+        G4["LDM"]
+        G5["Midjourney"]
+        G6["ProGAN"]
+        G7["VQDM"]
+        G8["Wukong"]
+        GREAL["+ Matching<br/>REAL images"]
+    end
+    style TRAINDATA fill:#E3F2FD,stroke:#1565C0,stroke-width:3px,color:#000
+    style G1 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G2 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G3 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G4 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G5 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G6 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G7 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style G8 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style GREAL fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+
+    %% ===== AUGMENTATION =====
+    AUG["<b>Data Augmentation</b><br/>JPEG compression (quality 30-100, p=0.5)<br/>Gaussian blur (sigma 0.1-3.0, p=0.5)<br/>Horizontal flip + CLIP normalization"]
+    style AUG fill:#FFF3E0,stroke:#E65100,stroke-width:2px,color:#000
+
+    TRAINDATA --> AUG
+
+    %% ===== STAGE 1 TRAINING =====
+    subgraph STAGE1["<b>STAGE 1 TRAINING  (~2-4 hours on H100)</b>"]
+        direction TB
+
+        subgraph FROZEN["<b>Frozen Components</b>  (304M params, lr=0)"]
+            CLIP["CLIP ViT-L/14<br/>All weights frozen<br/>(patch embed, self-attention,<br/>MLP, output projection)"]
+        end
+        style FROZEN fill:#ECEFF1,stroke:#78909C,stroke-width:2px,color:#000
+        style CLIP fill:#CFD8DC,stroke:#546E7A,stroke-width:1px,color:#000
+
+        subgraph TRAINABLE["<b>Trainable Components</b>  (~1.2M params)"]
+            direction TB
+            T1["<b>Forgery Prompt Tokens</b><br/>8,192 params<br/>8 tokens x 1024-dim<br/><i>lr = 1e-4</i>"]
+            T2["<b>LayerNorm Tuning</b><br/>102,400 params<br/>Adapt normalization<br/><i>lr = 1e-6</i>"]
+            T3["<b>PGAD Prototype Module</b><br/>214,400 params<br/>128 protos + projection<br/>+ cross-attention<br/><i>lr = 1e-4</i>"]
+            T4["<b>Heatmap Generator</b><br/>1,269 params<br/>Conv2d fusion layers<br/><i>lr = 1e-4</i>"]
+            T5["<b>Classification Head</b><br/>907,014 params<br/>Binary + family heads<br/>+ pooling layers<br/><i>lr = 1e-4</i>"]
+        end
+        style TRAINABLE fill:#E8F5E9,stroke:#2E7D32,stroke-width:2px,color:#000
+        style T1 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T2 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T3 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T4 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+        style T5 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+
+        %% Forward Pass
+        FWD["Forward Pass:<br/>Image -> Backbone -> PGAD -><br/>Heatmap + Classification"]
+        CLIP --> FWD
+        T1 --> FWD
+        T2 --> FWD
+        T3 --> FWD
+        T4 --> FWD
+        T5 --> FWD
+
+        %% Loss Components
+        subgraph LOSSES["<b>7-Component Loss Function</b>"]
+            direction TB
+            LTOTAL["<b>L_total</b> = L_cls + 0.5*L_family + 0.3*L_div<br/>+ 0.2*L_compact + 0.3*L_heatmap<br/>+ 0.1*L_attr + 0.2*L_calib"]
+            L1["<b>L_cls</b><br/>BCEWithLogitsLoss<br/><i>Binary real/fake</i>"]
+            L2["<b>L_family</b> (x0.5)<br/>CrossEntropyLoss<br/><i>4-way family ID</i>"]
+            L3["<b>L_div</b> (x0.3)<br/>Diversity loss<br/><i>-mean cosine_sim(p_i, p_j)<br/>Push prototypes apart</i>"]
+            L4["<b>L_compact</b> (x0.2)<br/>Compactness loss<br/><i>max_act - mean_act<br/>Sharp activations</i>"]
+            L5["<b>L_heatmap</b> (x0.3)<br/>BCE self-supervised<br/><i>orig vs shuffled<br/>attention consistency</i>"]
+            L6["<b>L_attr</b> (x0.1)<br/>Margin loss<br/><i>Separate fake/real<br/>attribute distributions</i>"]
+            L7["<b>L_calib</b> (x0.2)<br/>FocalLoss<br/><i>Confidence calibration</i>"]
+        end
+        style LOSSES fill:#FCE4EC,stroke:#C62828,stroke-width:2px,color:#000
+        style LTOTAL fill:#FFCDD2,stroke:#C62828,stroke-width:2px,color:#000
+        style L1 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L2 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L3 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L4 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L5 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L6 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+        style L7 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+
+        FWD --> LOSSES
+
+        %% Optimizer
+        subgraph OPTIM["<b>Optimizer & Schedule</b>"]
+            direction LR
+            OPT["<b>AdamW</b><br/>lr=1e-4 (new params)<br/>lr=1e-6 (LayerNorm)<br/>weight_decay=0.01"]
+            SCHED["<b>CosineAnnealingLR</b><br/>500-step warmup<br/>15 epochs"]
+            ES["<b>Early Stopping</b><br/>patience=3<br/>monitor: OOD avg AP"]
+        end
+        style OPTIM fill:#E8EAF6,stroke:#3F51B5,stroke-width:2px,color:#000
+        style OPT fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+        style SCHED fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+        style ES fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+
+        LOSSES --> OPTIM
+
+        %% Validation
+        VAL["<b>Validation</b><br/>12 OOD generators<br/>(never seen during training)<br/>Target: >88% OOD Acc, >0.90 AP"]
+        style VAL fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000
+
+        OPTIM --> VAL
+    end
+    style STAGE1 fill:#F5F5F5,stroke:#37474F,stroke-width:3px,color:#000
+
+    AUG --> STAGE1
+
+    %% Stage 1 Checkpoint
+    CKPT1["<b>Stage 1 Checkpoint</b><br/>best_model.pth<br/><i>~1.2M trained params saved</i>"]
+    style CKPT1 fill:#1565C0,stroke:#0D47A1,stroke-width:2px,color:#fff
+
+    VAL --> CKPT1
+
+    %% ===== CALIBRATION =====
+    subgraph CALIB["<b>Post-Hoc Calibration</b>"]
+        direction TB
+        CALDATA["Calibration Set<br/>1000 images/generator<br/>(held-out)"]
+        CALPROC["<b>Temperature Scaling</b><br/>Optimize T on calibration set<br/>to minimize NLL"]
+        CALMET["Report Metrics:<br/>ECE, MCE, Brier Score<br/><i>Before vs After calibration</i>"]
+        CALDATA --> CALPROC --> CALMET
+    end
+    style CALIB fill:#FFF8E1,stroke:#FF8F00,stroke-width:3px,color:#000
+    style CALDATA fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+    style CALPROC fill:#FFE082,stroke:#FF8F00,stroke-width:2px,color:#000
+    style CALMET fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+
+    CKPT1 --> CALIB
+
+    %% ===== ANNOTATION PIPELINE =====
+    subgraph ANNOTATE["<b>Annotation Pipeline</b>  (~$145 API cost for 50K)"]
+        direction TB
+        ANN1["Run Stage 1 on 50K<br/>diverse images<br/><i>Stratified across generators</i>"]
+        ANN2["GPT-4o/4.1-mini API<br/>(image + heatmap + S1 output)<br/>-> structured annotations"]
+        ANN3["Human Review<br/>5K samples (10%)<br/>quality assurance"]
+        ANNOUT["<b>train.jsonl</b><br/>50K annotated triplets<br/>(image, attributes, explanation)"]
+        ANN1 --> ANN2 --> ANN3 --> ANNOUT
+    end
+    style ANNOTATE fill:#E0F7FA,stroke:#00695C,stroke-width:3px,color:#000
+    style ANN1 fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style ANN2 fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style ANN3 fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style ANNOUT fill:#80CBC4,stroke:#00695C,stroke-width:2px,color:#000
+
+    CKPT1 --> ANNOTATE
+
+    %% ===== STAGE 2 TRAINING =====
+    subgraph STAGE2["<b>STAGE 2 TRAINING: MLLM Fine-Tuning  (~6-8 hours on H100)</b>"]
+        direction TB
+
+        subgraph MLLM_FROZEN["<b>Frozen</b>"]
+            QWEN["Qwen2.5-VL-7B-Instruct<br/>~7B params frozen"]
+        end
+        style MLLM_FROZEN fill:#ECEFF1,stroke:#78909C,stroke-width:2px,color:#000
+        style QWEN fill:#CFD8DC,stroke:#546E7A,stroke-width:1px,color:#000
+
+        subgraph MLLM_TRAIN["<b>Trainable: LoRA Adapters</b>"]
+            LORA["<b>LoRA</b> (r=16, alpha=32)<br/>Targets: q_proj, v_proj<br/>~8M LoRA params (0.1% of 7B)"]
+        end
+        style MLLM_TRAIN fill:#FFE0B2,stroke:#E65100,stroke-width:2px,color:#000
+        style LORA fill:#FFCC80,stroke:#E65100,stroke-width:2px,color:#000
+
+        S2INPUT["<b>Input:</b><br/>Original image + heatmap overlay<br/>+ forensic prompt with S1 outputs"]
+        S2TARGET["<b>Target:</b><br/>Structured attributes (6 scores)<br/>+ NL explanation (2-4 sentences)"]
+        S2LOSS["<b>Causal LM Loss</b><br/>On target tokens only"]
+
+        subgraph S2OPTIM["<b>Stage 2 Optimizer</b>"]
+            direction LR
+            S2OPT["AdamW<br/>lr=2e-5"]
+            S2EP["3 epochs<br/>grad_accum=8"]
+        end
+        style S2OPTIM fill:#E8EAF6,stroke:#3F51B5,stroke-width:2px,color:#000
+        style S2OPT fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+        style S2EP fill:#C5CAE9,stroke:#3F51B5,stroke-width:1px,color:#000
+
+        QWEN --> S2INPUT
+        LORA --> S2INPUT
+        S2INPUT --> S2TARGET --> S2LOSS --> S2OPTIM
+    end
+    style STAGE2 fill:#FFF3E0,stroke:#E65100,stroke-width:3px,color:#000
+
+    ANNOUT --> STAGE2
+
+    %% Stage 2 Checkpoint
+    CKPT2["<b>Stage 2 Checkpoint</b><br/>lora_weights/<br/><i>~8M LoRA adapter saved</i>"]
+    style CKPT2 fill:#E65100,stroke:#BF360C,stroke-width:2px,color:#fff
+
+    S2OPTIM --> CKPT2
+
+    %% ===== FINAL DEPLOYMENT =====
+    subgraph DEPLOY["<b>Deployment-Ready XGenDet</b>"]
+        direction LR
+        DEP1["<b>Stage 1</b><br/>~1.2M params<br/>~20ms inference<br/>6 outputs"]
+        DEP2["<b>Calibration</b><br/>Temperature T<br/>ECE-optimized"]
+        DEP3["<b>Stage 2 (Optional)</b><br/>~8M LoRA params<br/>~2-5s inference<br/>2 additional outputs"]
+    end
+    style DEPLOY fill:#E8F5E9,stroke:#1B5E20,stroke-width:3px,color:#000
+    style DEP1 fill:#A5D6A7,stroke:#2E7D32,stroke-width:2px,color:#000
+    style DEP2 fill:#FFF59D,stroke:#F9A825,stroke-width:2px,color:#000
+    style DEP3 fill:#FFCC80,stroke:#E65100,stroke-width:2px,color:#000
+
+    CKPT1 --> DEP1
+    CALMET --> DEP2
+    CKPT2 --> DEP3
+
+    %% ===== TOTAL PARAMS SUMMARY =====
+    SUMMARY["<b>Parameter Summary</b><br/>Backbone: 304M (frozen) | Stage 1 trainable: 1,233,275 (0.4%)<br/>MLLM: ~7B (frozen) | Stage 2 LoRA: ~8M (0.1%)<br/><b>Total trainable: ~9.2M across both stages</b>"]
+    style SUMMARY fill:#1565C0,stroke:#0D47A1,stroke-width:2px,color:#fff
+
+    DEPLOY --> SUMMARY

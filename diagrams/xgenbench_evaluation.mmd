@@ -1,0 +1,138 @@
+%%{ init: { 'theme': 'base', 'themeVariables': { 'primaryColor': '#E8F4FD', 'primaryTextColor': '#1a1a1a', 'primaryBorderColor': '#2196F3', 'lineColor': '#455A64', 'fontSize': '14px' } } }%%
+
+graph TD
+    %% ===== TITLE =====
+    TITLE["<b>XGenBench: 5-Dimension Evaluation Framework</b><br/><i>The First Multi-Dimensional Benchmark for<br/>Explainable Generalized AI-Generated Image Detection</i>"]
+    style TITLE fill:#1565C0,stroke:#0D47A1,stroke-width:3px,color:#fff
+
+    %% ===== TEST DATA =====
+    subgraph TESTDATA["<b>Test Data</b>"]
+        direction LR
+        TD1["50K+ Images<br/><i>Diverse generators</i>"]
+        TD2["Heatmap Annotations<br/><i>10K pixel-level masks</i>"]
+        TD3["Attribute Annotations<br/><i>50K GPT-4o + 5K human</i>"]
+        TD4["NL Explanations<br/><i>50K annotated</i>"]
+    end
+    style TESTDATA fill:#E3F2FD,stroke:#1976D2,stroke-width:2px,color:#000
+    style TD1 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style TD2 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style TD3 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+    style TD4 fill:#BBDEFB,stroke:#1976D2,stroke-width:1px,color:#000
+
+    TITLE --> TESTDATA
+
+    %% ===== DETECTOR UNDER TEST =====
+    DETECTOR["<b>Detector Under Test</b><br/><i>XGenDet, D3, GAPL, NPR,<br/>LNCLIP-DF, FakeShield, GradCAM,<br/>Zero-shot MLLM, ...</i>"]
+    style DETECTOR fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000
+
+    TESTDATA --> DETECTOR
+
+    %% ===== 5 DIMENSIONS =====
+    DETECTOR --> DIM1
+    DETECTOR --> DIM2
+    DETECTOR --> DIM3
+    DETECTOR --> DIM4
+    DETECTOR --> DIM5
+
+    %% --- Dimension 1: DETECT ---
+    subgraph DIM1BOX["<b>Dimension 1: DETECT</b>"]
+        DIM1["Is it Real or Fake?"]
+        DIM1 --> D1M1["<b>Accuracy</b><br/>Binary classification<br/>accuracy at 0.5 threshold"]
+        DIM1 --> D1M2["<b>AP</b><br/>Average Precision<br/>(area under P-R curve)"]
+        DIM1 --> D1M3["<b>AUC-ROC</b><br/>Area Under ROC<br/>(threshold-independent)"]
+        DIM1 --> D1M4["<b>F1 Score</b><br/>Harmonic mean of<br/>precision and recall"]
+    end
+    style DIM1BOX fill:#E8F5E9,stroke:#2E7D32,stroke-width:3px,color:#000
+    style DIM1 fill:#C8E6C9,stroke:#2E7D32,stroke-width:2px,color:#000
+    style D1M1 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+    style D1M2 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+    style D1M3 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+    style D1M4 fill:#A5D6A7,stroke:#388E3C,stroke-width:1px,color:#000
+
+    %% --- Dimension 2: LOCATE ---
+    subgraph DIM2BOX["<b>Dimension 2: LOCATE</b>"]
+        DIM2["Where are the artifacts?"]
+        DIM2 --> D2M1["<b>IoU</b><br/>Intersection over Union<br/>heatmap vs ground truth"]
+        DIM2 --> D2M2["<b>Pixel-AP</b><br/>Pixel-level Average<br/>Precision"]
+        DIM2 --> D2M3["<b>Pointing Game</b><br/>Does max activation<br/>land in GT region?"]
+    end
+    style DIM2BOX fill:#FCE4EC,stroke:#C62828,stroke-width:3px,color:#000
+    style DIM2 fill:#FFCDD2,stroke:#C62828,stroke-width:2px,color:#000
+    style D2M1 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+    style D2M2 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+    style D2M3 fill:#EF9A9A,stroke:#D32F2F,stroke-width:1px,color:#000
+
+    %% --- Dimension 3: ATTRIBUTE ---
+    subgraph DIM3BOX["<b>Dimension 3: ATTRIBUTE</b>"]
+        DIM3["What type of artifacts?"]
+        DIM3 --> D3M1["<b>MAE</b><br/>Mean Absolute Error<br/>predicted vs annotated<br/>attribute scores"]
+        DIM3 --> D3M2["<b>Spearman Corr.</b><br/>Rank correlation<br/>with human ratings"]
+    end
+    style DIM3BOX fill:#FFF8E1,stroke:#FF8F00,stroke-width:3px,color:#000
+    style DIM3 fill:#FFE082,stroke:#FF8F00,stroke-width:2px,color:#000
+    style D3M1 fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+    style D3M2 fill:#FFECB3,stroke:#FFA000,stroke-width:1px,color:#000
+
+    %% --- Dimension 4: EXPLAIN ---
+    subgraph DIM4BOX["<b>Dimension 4: EXPLAIN</b>"]
+        DIM4["Why is it fake?"]
+        DIM4 --> D4M1["<b>ROUGE-L</b><br/>Longest common<br/>subsequence overlap<br/>with reference explanation"]
+        DIM4 --> D4M2["<b>GPT-4 Judge</b><br/>1-10 score for<br/>accuracy, specificity,<br/>and groundedness"]
+    end
+    style DIM4BOX fill:#E8EAF6,stroke:#3F51B5,stroke-width:3px,color:#000
+    style DIM4 fill:#C5CAE9,stroke:#3F51B5,stroke-width:2px,color:#000
+    style D4M1 fill:#9FA8DA,stroke:#3949AB,stroke-width:1px,color:#000
+    style D4M2 fill:#9FA8DA,stroke:#3949AB,stroke-width:1px,color:#000
+
+    %% --- Dimension 5: ROBUST ---
+    subgraph DIM5BOX["<b>Dimension 5: ROBUST</b>"]
+        DIM5["Does it survive degradation?"]
+        DIM5 --> D5M1["<b>JPEG Compression</b><br/>Quality: 30, 50, 70, 90, 100<br/><i>Accuracy/AP under each</i>"]
+        DIM5 --> D5M2["<b>Gaussian Blur</b><br/>Sigma: 0.5, 1.0, 1.5, 2.0<br/><i>Accuracy/AP under each</i>"]
+        DIM5 --> D5M3["<b>Resize</b><br/>Scale: 50%, 75%, 100%, 150%<br/><i>Accuracy/AP under each</i>"]
+        DIM5 --> D5M4["<b>Social Media</b><br/>Instagram, Twitter, WeChat<br/><i>Simulated compression pipelines</i>"]
+    end
+    style DIM5BOX fill:#F3E5F5,stroke:#7B1FA2,stroke-width:3px,color:#000
+    style DIM5 fill:#CE93D8,stroke:#7B1FA2,stroke-width:2px,color:#000
+    style D5M1 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+    style D5M2 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+    style D5M3 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+    style D5M4 fill:#E1BEE7,stroke:#8E24AA,stroke-width:1px,color:#000
+
+    %% ===== EVALUATION SPLITS =====
+    subgraph SPLITS["<b>Evaluation Splits</b>"]
+        direction LR
+        SP1["<b>In-Domain (ID)</b><br/>8 generators<br/>ADM, BigGAN, GLIDE,<br/>LDM, Midjourney,<br/>ProGAN, VQDM, Wukong"]
+        SP2["<b>Out-of-Domain (OOD)</b><br/>12 generators<br/>CRN, CycleGAN, DALL-E,<br/>DeepFake, GauGAN, IMLE,<br/>SAN, SeeingDark, StarGAN,<br/>StyleGAN, StyleGAN2,<br/>WhichFaceIsReal"]
+        SP3["<b>Cross-Dataset</b><br/>DF40 (40 generators)<br/>Community Forensics<br/>(4700+ generators)"]
+    end
+    style SPLITS fill:#ECEFF1,stroke:#455A64,stroke-width:2px,color:#000
+    style SP1 fill:#C8E6C9,stroke:#2E7D32,stroke-width:1px,color:#000
+    style SP2 fill:#FFCDD2,stroke:#C62828,stroke-width:1px,color:#000
+    style SP3 fill:#FFE082,stroke:#FF8F00,stroke-width:1px,color:#000
+
+    DIM1BOX --> SPLITS
+    DIM2BOX --> SPLITS
+    DIM3BOX --> SPLITS
+    DIM4BOX --> SPLITS
+    DIM5BOX --> SPLITS
+
+    %% ===== AGGREGATED REPORT =====
+    subgraph REPORT["<b>XGenBench Scorecard</b>"]
+        direction TB
+        RADAR["Radar Chart<br/><i>5-dimension profile<br/>per detector</i>"]
+        TABLES["Per-Generator Tables<br/><i>All metrics stratified<br/>by generator family</i>"]
+        RANK["Overall Ranking<br/><i>Weighted composite<br/>across all 5 dims</i>"]
+    end
+    style REPORT fill:#E0F2F1,stroke:#00695C,stroke-width:3px,color:#000
+    style RADAR fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style TABLES fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+    style RANK fill:#B2DFDB,stroke:#00796B,stroke-width:1px,color:#000
+
+    SPLITS --> REPORT
+
+    %% ===== COMPARISON NOTE =====
+    NOTE["<b>Key Insight:</b> No existing detector scores well on all 5 dimensions.<br/>D3/GAPL excel at Detect but have no Locate/Explain capability.<br/>FakeShield/Veritas have Explain but fail at generalized Detect."]
+    style NOTE fill:#FFF9C4,stroke:#F57F17,stroke-width:2px,color:#000
+
+    REPORT --> NOTE

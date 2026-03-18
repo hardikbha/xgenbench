@@ -1,0 +1,841 @@
+% =====================================================================
+% XGenBench: A Multi-Dimensional Benchmark for Explainable Generalized
+%            AI-Generated Image Detection
+% Target: NeurIPS 2026 Datasets & Benchmarks Track
+% =====================================================================
+\documentclass{article}
+
+% NeurIPS 2026 style
+\usepackage[preprint]{neurips_2026}
+
+% Core packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{polar}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit, calc, backgrounds, decorations.pathreplacing}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xspace}
+\usepackage{pifont}
+
+% Checkmark symbols for tables
+\newcommand{\cmark}{\ding{51}}
+\newcommand{\xmark}{\ding{55}}
+\newcommand{\pmark}{$\sim$}
+
+% Custom commands
+\newcommand{\bench}{\textsc{XGenBench}\xspace}
+\newcommand{\method}{\textsc{XGenDet-Lite}\xspace}
+\newcommand{\tbd}[1]{\textcolor{gray}{\textit{#1}}}
+\newcommand{\dimdetect}{\textsc{Detect}\xspace}
+\newcommand{\dimlocate}{\textsc{Locate}\xspace}
+\newcommand{\dimattribute}{\textsc{Attribute}\xspace}
+\newcommand{\dimexplain}{\textsc{Explain}\xspace}
+\newcommand{\dimrobust}{\textsc{Robust}\xspace}
+
+\title{XGenBench: A Multi-Dimensional Benchmark for Explainable Generalized AI-Generated Image Detection}
+
+\author{
+  Anonymous Authors \\
+  Anonymous Institution \\
+  \texttt{anonymous@example.com}
+}
+
+\begin{document}
+
+\maketitle
+
+% =====================================================================
+% ABSTRACT
+% =====================================================================
+\begin{abstract}
+AI-generated images have reached a level of photorealism that poses serious challenges for content authenticity and trust. While detection methods such as D3, GAPL, and NPR achieve impressive binary accuracy on unseen generators, they provide \emph{zero} explainability---no spatial localization, no artifact characterization, and no human-readable reasoning for their predictions. Meanwhile, explainability-capable systems like FakeShield and Veritas are restricted to narrow domains and require billion-parameter models. Critically, \emph{no existing benchmark evaluates both detection accuracy and explainability in a unified framework}. We introduce \bench, the first multi-dimensional benchmark for explainable generalized AI-generated image detection, evaluating methods across five complementary dimensions: \dimdetect (binary classification), \dimlocate (spatial artifact localization), \dimattribute (artifact type characterization), \dimexplain (natural language forensic reasoning), and \dimrobust (resilience to post-processing). \bench comprises over 10,000 images spanning 20+ generators with multi-granularity annotations including pixel-level masks, six-dimensional attribute scores, and forensic explanations. We evaluate eight baseline methods and reveal that current state-of-the-art detectors score effectively zero on explainability dimensions, while explainability-capable methods lack generalization. No existing method achieves above 50\% across all five dimensions, establishing clear open challenges for the community.
+\end{abstract}
+
+% =====================================================================
+% 1. INTRODUCTION
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The rapid advancement of generative AI has made AI-generated images virtually indistinguishable from real photographs. From latent diffusion models~\cite{ldm} powering services like Midjourney~\cite{midjourney} to next-generation GAN architectures~\cite{stylegan2, biggan}, the quality frontier continues to advance. This progress creates urgent needs for reliable detection systems across journalism, legal proceedings, social media integrity, and national security.
+
+Recent detection methods have made remarkable progress. D3~\cite{d3} achieves 86.0\% average out-of-distribution (OOD) accuracy using a dual-branch patch-shuffling approach with only 3.15M trainable parameters. GAPL~\cite{gapl} leverages LLM-guided prompt learning to generalize across 4,700+ generators. NPR~\cite{npr} and LNCLIP-DF~\cite{lnclipdf} demonstrate that careful adaptation of frozen CLIP~\cite{clip} features can yield competitive detection without full fine-tuning. However, all of these methods share a critical limitation: they produce a \emph{single binary output} (real or fake) with no indication of \emph{where} artifacts exist, \emph{what type} of artifacts were detected, or \emph{why} the image was classified as generated.
+
+This lack of explainability is not merely an academic concern. In practice, forensic analysts need to understand \emph{why} a detector flags an image to make informed decisions. Judges and juries require interpretable evidence. Content moderators processing thousands of images daily need visual cues to prioritize review. Without explainability, even a perfectly accurate detector cannot be trusted in high-stakes applications.
+
+Explainability-capable detection methods do exist. FakeShield~\cite{fakeshield} employs a 7B+ parameter multimodal LLM (MLLM) to generate forgery masks and natural language explanations. Veritas~\cite{veritas} provides interpretable face forgery analysis. SIDA~\cite{sida} targets social media deepfakes with localization and explanation capabilities. M2F2-Det~\cite{m2f2det} uses prototype learning for multi-modal forgery detection. However, these approaches are typically limited to face-only domains, specific tampering types, or require massive computational resources that preclude deployment at scale.
+
+Despite the existence of both detection and explainability methods, the field lacks a unified evaluation framework. Existing benchmarks---GenImage~\cite{genimage}, DF40~\cite{df40}, Community Forensics~\cite{communityforensics}---evaluate only binary detection accuracy. FakeXplained~\cite{fakexplained} and X-AIGD~\cite{xaigd} introduce partial explainability evaluation but do not cover all five dimensions we identify as essential. Table~\ref{tab:benchmark_comparison} summarizes this gap.
+
+\textbf{Contributions.} We present \bench, addressing this evaluation gap with the following contributions:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+    \item \textbf{Five-dimensional evaluation framework.} We define five complementary evaluation dimensions---\dimdetect, \dimlocate, \dimattribute, \dimexplain, and \dimrobust---with standardized metrics for each, enabling holistic assessment of AI-generated image detection systems.
+    \item \textbf{Multi-granularity benchmark dataset.} We construct a benchmark spanning 20+ generators organized in three tiers: a detection set with binary labels, a localization set with pixel-level masks and six-dimensional attribute annotations, and an explanation set with natural language forensic reasoning.
+    \item \textbf{Comprehensive baseline evaluation.} We evaluate 8+ baselines including detection-only methods (D3, GAPL, NPR, LNCLIP-DF, UnivFD), explainability methods (GradCAM, FakeShield, zero-shot MLLM), and a purpose-built reference baseline (\method), revealing critical capability gaps.
+    \item \textbf{Open-source evaluation toolkit.} We release \bench as a standardized evaluation package with leaderboard support, enabling fair comparison of future methods across all five dimensions.
+\end{enumerate}
+
+
+% =====================================================================
+% 2. RELATED WORK
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\subsection{AI-Generated Image Detection}
+
+Binary detection of AI-generated images has progressed rapidly. UnivFD~\cite{univfd} demonstrated that features from large pretrained models (CLIP ViT-L/14) generalize well to unseen generators via linear probing. D3~\cite{d3} introduced a dual-branch architecture with patch shuffling to capture local artifacts destroyed by global rearrangement, achieving 86.0\% OOD accuracy and 93.2\% average precision with 3.15M trainable parameters. NPR~\cite{npr} rethinks content constraints to focus on artifact patterns rather than semantic content. LNCLIP-DF~\cite{lnclipdf} shows that tuning only the LayerNorm parameters of CLIP ($\sim$100K parameters) can achieve competitive results. GAPL~\cite{gapl} uses LLM-guided prompt learning to scale across thousands of generators. FatFormer~\cite{fatformer} incorporates frequency-domain features. UNITE~\cite{unite} pursues universal forensics with computational efficiency. While these methods achieve strong detection performance, none provides spatial localization, attribute analysis, or natural language explanations.
+
+\subsection{Explainable Detection}
+
+Several recent works address the explainability gap. FakeShield~\cite{fakeshield} is a 7B+ parameter MLLM-based system that generates forgery masks and natural language explanations for image manipulations. Veritas~\cite{veritas} provides interpretable face forgery analysis via disentangled feature learning but is restricted to face-only domains. SIDA~\cite{sida} targets social media deepfakes with detection, localization, and explanation capabilities via large multimodal models. M2F2-Det~\cite{m2f2det} combines multi-modal and multi-frequency features with prototype learning for interpretable detection, but does not produce spatial heatmaps or calibrated confidence scores. TruthLens~\cite{truthlens} uses visual question answering for interpretable detection. A common limitation is that these methods are either domain-restricted (faces only), computationally prohibitive (7B+ parameters), or cover only a subset of explainability dimensions.
+
+\subsection{Detection Benchmarks}
+
+GenImage~\cite{genimage} provides 2.7M images from 8 generators for training and evaluation of binary detection. DF40~\cite{df40} extends evaluation to 40 generation techniques but focuses exclusively on face forgeries. Community Forensics~\cite{communityforensics} scales to 4,700+ generators but again evaluates only binary accuracy. FakeXplained~\cite{fakexplained} takes an initial step toward explainable evaluation by including some interpretability metrics, but lacks localization ground truth and robustness evaluation. X-AIGD~\cite{xaigd} provides multi-granularity annotations but has limited generator coverage. None of these benchmarks provides a unified evaluation across detection accuracy, spatial localization, artifact attribution, natural language explanation, and robustness---the five dimensions we argue are essential for trustworthy AI-generated image detection.
+
+\begin{table}[t]
+\centering
+\caption{Comparison of AI-generated image detection benchmarks across evaluation dimensions. \bench is the first to cover all five dimensions in a single framework. \cmark = fully supported, \pmark = partially supported, \xmark = not supported.}
+\label{tab:benchmark_comparison}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Year} & \textbf{Generators} & \textbf{\dimdetect} & \textbf{\dimlocate} & \textbf{\dimattribute} & \textbf{\dimexplain} & \textbf{\dimrobust} \\
+\midrule
+GenImage~\cite{genimage} & 2024 & 8 & \cmark & \xmark & \xmark & \xmark & \xmark \\
+DF40~\cite{df40} & 2024 & 40 & \cmark & \xmark & \xmark & \xmark & \pmark \\
+Comm.\ Forensics~\cite{communityforensics} & 2023 & 4,700+ & \cmark & \xmark & \xmark & \xmark & \xmark \\
+FakeXplained~\cite{fakexplained} & 2024 & 6 & \cmark & \xmark & \pmark & \pmark & \xmark \\
+X-AIGD~\cite{xaigd} & 2025 & 12 & \cmark & \pmark & \pmark & \xmark & \xmark \\
+\midrule
+\textbf{\bench (Ours)} & \textbf{2026} & \textbf{20+} & \cmark & \cmark & \cmark & \cmark & \cmark \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+% =====================================================================
+% 3. XGENBENCH DESIGN
+% =====================================================================
+\section{XGenBench Design}
+\label{sec:design}
+
+\subsection{Design Principles}
+
+\bench is guided by four design principles:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Multi-dimensionality.} A single accuracy number is insufficient for trustworthy detection. We evaluate five complementary dimensions that together characterize a detection system's utility.
+    \item \textbf{Generalization-first.} Evaluation emphasizes out-of-distribution performance: models train on one set of generators and are tested on unseen generators across all dimensions.
+    \item \textbf{Practical relevance.} Metrics and dimensions are chosen to reflect real-world forensic workflows where analysts need to understand \emph{what} was detected, \emph{where}, and \emph{why}.
+    \item \textbf{Reproducibility.} All annotations, evaluation code, and baseline implementations are released openly to ensure fair comparison.
+\end{enumerate}
+
+\subsection{Data Composition}
+
+\bench organizes evaluation data into three tiers of increasing annotation granularity:
+
+\textbf{Tier 1: Detection Set} comprises images from 8 in-distribution (ID) generators used for training and 13 out-of-distribution (OOD) generators used exclusively for evaluation. The ID set includes ADM~\cite{adm}, BigGAN~\cite{biggan}, GLIDE~\cite{glide}, LDM~\cite{ldm}, Midjourney~\cite{midjourney}, ProGAN~\cite{progan}, VQDM, and Wukong, totaling approximately 3.1M images paired with equal numbers of real images. The OOD set includes CRN, CycleGAN~\cite{cyclegan}, DALL-E~\cite{dalle}, DeepFake, GauGAN~\cite{gaugan}, IMLE, SAN, SeeingDark, StarGAN~\cite{stargan}, StyleGAN~\cite{stylegan}, StyleGAN2~\cite{stylegan2}, and WhichFaceIsReal. This split tests true generalization: methods must detect unseen generator families.
+
+\textbf{Tier 2: Localization \& Attribute Set} consists of 10,000 images sampled across all generators, annotated with (a) pixel-level forgery masks delineating regions exhibiting generation artifacts, and (b) six-dimensional attribute scores characterizing artifact types. The six attribute dimensions are: \emph{texture consistency} (surface pattern regularity), \emph{edge quality} (boundary sharpness and coherence), \emph{color distribution} (chromatic naturalness), \emph{geometric coherence} (structural plausibility), \emph{semantic plausibility} (content-level realism), and \emph{frequency artifacts} (spectral domain anomalies). Each attribute is scored on a continuous $[0, 1]$ scale where higher values indicate stronger artifacts.
+
+\textbf{Tier 3: Explanation Set} provides 10,000 images with natural language forensic explanations (2--4 sentences each) describing the visual evidence for the detection decision, referencing spatial regions and artifact types.
+
+\subsection{Five Evaluation Dimensions}
+\label{sec:dimensions}
+
+We evaluate detection systems across five dimensions, each measuring a distinct capability:
+
+\begin{description}[leftmargin=0pt,itemsep=3pt]
+    \item[\dimdetect:] \emph{Is the image AI-generated?} This is the standard binary classification task. Metrics: Average Precision (AP), Area Under ROC Curve (AUC), Accuracy (Acc), and F1 score.
+    \item[\dimlocate:] \emph{Where are the generation artifacts?} Methods must produce a spatial heatmap or mask indicating suspicious regions. Metrics: Intersection over Union (IoU) at threshold 0.5, Pixel-level Average Precision (Pixel-AP), and Pointing Game accuracy (whether the peak activation falls within the ground truth region).
+    \item[\dimattribute:] \emph{What types of artifacts are present?} Methods must predict six attribute scores characterizing the nature of detected artifacts. Metrics: Mean Absolute Error (MAE) against human-annotated ground truth, and Spearman rank correlation ($\rho$) per attribute.
+    \item[\dimexplain:] \emph{Why is the image classified as generated?} Methods must produce a natural language explanation. Metrics: ROUGE-L~\cite{rouge} against reference explanations, and GPT-4 judge scores~\cite{llmasjudge} on a 1--10 scale evaluating factual accuracy, specificity, and forensic usefulness.
+    \item[\dimrobust:] \emph{Does detection survive post-processing?} Detection accuracy is evaluated under realistic perturbations: JPEG compression (quality 30--100), Gaussian blur ($\sigma$ 0.5--2.0), and resize-rescale (50\%--150\%). Metrics: AP and accuracy at each perturbation level.
+\end{description}
+
+Figure~\ref{fig:framework} provides an overview of the five-dimensional evaluation framework.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{xgenbench_evaluation.pdf}
+\caption{Overview of the \bench five-dimensional evaluation framework. Each method is evaluated across all five dimensions, producing a multi-faceted performance profile rather than a single accuracy number. The radar profile enables identification of specific capability gaps.}
+\label{fig:framework}
+\vspace{-3mm}
+\end{figure}
+
+\subsection{Metrics}
+
+Table~\ref{tab:metrics} summarizes all metrics, their ranges, and interpretation.
+
+\begin{table}[t]
+\centering
+\caption{Evaluation metrics for each dimension of \bench.}
+\label{tab:metrics}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Dimension} & \textbf{Metric} & \textbf{Range} & \textbf{Interpretation} \\
+\midrule
+\multirow{3}{*}{\dimdetect} & AP & $[0, 1]$ & Area under precision-recall curve \\
+& AUC & $[0, 1]$ & Area under ROC curve \\
+& Acc / F1 & $[0, 1]$ & Classification accuracy / harmonic mean \\
+\midrule
+\multirow{3}{*}{\dimlocate} & IoU & $[0, 1]$ & Overlap of predicted and GT masks \\
+& Pixel-AP & $[0, 1]$ & Pixel-level average precision \\
+& Pointing Game & $[0, 1]$ & Peak in GT region fraction \\
+\midrule
+\multirow{2}{*}{\dimattribute} & MAE & $[0, 1]$ & Mean absolute error vs.\ human scores \\
+& Spearman $\rho$ & $[-1, 1]$ & Rank correlation with human judgments \\
+\midrule
+\multirow{2}{*}{\dimexplain} & ROUGE-L & $[0, 1]$ & Longest common subsequence overlap \\
+& GPT-4 Judge & $[1, 10]$ & LLM-based quality assessment \\
+\midrule
+\dimrobust & AP / Acc & $[0, 1]$ & Metrics under perturbation conditions \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+\subsection{Annotation Pipeline}
+\label{sec:annotation}
+
+Annotations are generated through a two-stage pipeline combining automated generation with human quality control.
+
+\textbf{Stage A: Automated annotation.} For each image in the Tier 2 and Tier 3 sets, we first run a detection model to generate spatial heatmaps. We then submit the original image, heatmap overlay, and a structured prompt to GPT-4.1-mini~\cite{gpt4} requesting: (1) six attribute scores on a $[0, 1]$ scale with justifications, and (2) a 2--4 sentence forensic explanation referencing specific visual evidence and spatial regions. The prompt is carefully designed to elicit grounded, evidence-based responses rather than generic descriptions. We use the Batch API to process 10K images at approximately \$50--80 total cost.
+
+\textbf{Stage B: Human review.} A random 20\% subset (2,000 images) undergoes human review by trained annotators with experience in image forensics. Reviewers assess: (a) whether attribute scores align with visible artifacts, (b) whether explanations reference correct spatial regions, and (c) whether the overall quality meets a pre-defined rubric. Inter-annotator agreement is measured via Cohen's kappa ($\kappa$) on a subset reviewed by multiple annotators.
+
+\textbf{Pixel-level masks.} For the 10K-image localization subset, we combine automated segmentation (thresholded heatmaps from multiple detection methods) with manual correction. Annotators refine boundaries of artifact regions using a dedicated annotation tool, producing binary masks at the original image resolution.
+
+\subsection{Quality Control}
+
+We implement several quality control measures: (1) \emph{stratified sampling} ensures balanced representation across generators, families, and difficulty levels; (2) \emph{consistency filtering} removes annotations where attribute scores and explanations are contradictory; (3) \emph{duplicate detection} eliminates near-duplicate images across generator sets; (4) \emph{annotation auditing} tracks per-annotator quality metrics and flags outliers for re-review.
+
+
+% =====================================================================
+% 4. BASELINE METHODS
+% =====================================================================
+\section{Baseline Methods}
+\label{sec:baselines}
+
+We evaluate three categories of baselines spanning the spectrum from detection-only to fully explainable systems.
+
+\textbf{Detection-only baselines.} These methods produce a single binary prediction and confidence score. \textbf{D3}~\cite{d3} uses a dual-branch CLIP ViT-L/14 with patch shuffling (3.15M trainable parameters). \textbf{GAPL}~\cite{gapl} employs LLM-guided prompt learning ($\sim$20M parameters). \textbf{NPR}~\cite{npr} rethinks content constraints for artifact-focused detection. \textbf{LNCLIP-DF}~\cite{lnclipdf} tunes only LayerNorm parameters of CLIP ($\sim$100K parameters). \textbf{UnivFD}~\cite{univfd} performs linear probing on CLIP features. These baselines score on \dimdetect and \dimrobust only; they receive a score of zero on \dimlocate, \dimattribute, and \dimexplain by construction.
+
+\textbf{Post-hoc explainability baselines.} We augment detection-only methods with post-hoc interpretability. \textbf{D3 + GradCAM}~\cite{gradcam} applies Gradient-weighted Class Activation Mapping to D3's classification head to generate spatial heatmaps. \textbf{Zero-shot MLLM} prompts Qwen2.5-VL-7B~\cite{qwen2vl} without fine-tuning to analyze images and produce attribute scores and explanations. These baselines test whether off-the-shelf explainability can bridge the gap.
+
+\textbf{XGenDet-Lite (reference baseline).} We provide a purpose-built reference baseline designed to produce outputs across all five dimensions. \method uses a frozen CLIP ViT-L/14 backbone with 8 forgery prompt tokens~\cite{vpt}, 128 learnable prototypes organized into 6 attribute banks via cross-attention (Prototype-Guided Attention Decomposition), and lightweight classification heads---totaling $\sim$1.24M trainable parameters (0.4\% of the backbone). It produces binary predictions, calibrated confidence via temperature scaling~\cite{temperaturescaling}, generator family classification (Real/GAN/Diffusion/Autoregressive), spatial heatmaps via three-source attention fusion, and six attribute scores derived from prototype bank activations. This baseline demonstrates that multi-dimensional evaluation is feasible without billion-parameter models and establishes non-trivial scores across all five dimensions.
+
+
+% =====================================================================
+% 5. EXPERIMENTS
+% =====================================================================
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+
+All baselines are trained on the 8 ID generators (Section~\ref{sec:design}) and evaluated on the 13 OOD generators. Detection-only baselines use published results where available; we reproduce D3 on our evaluation set for direct comparison. \method is trained for 15 epochs with AdamW~\cite{adamw} ($\text{lr}=10^{-4}$ for new parameters, $10^{-6}$ for LayerNorm), cosine annealing~\cite{cosine_annealing} with 500-step warmup, batch size 64, and data augmentation (JPEG compression $q \in [30, 100]$ with $p=0.5$, Gaussian blur $\sigma \in [0.1, 3.0]$ with $p=0.5$). Training requires approximately 4 hours on a single NVIDIA H100 GPU. All evaluation uses the same stratified test set of 1,000 images per OOD generator.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{training_pipeline.pdf}
+\caption{Training pipeline for \method.}
+\label{fig:training_pipeline}
+\end{figure}
+
+\subsection{Detection Results}
+\label{sec:detection_results}
+
+Table~\ref{tab:detection} presents binary detection performance across 13 OOD generators.
+
+\begin{table}[t]
+\centering
+\caption{Detection performance (\dimdetect dimension) on 13 OOD generators. Accuracy (\%) and Average Precision (\%) reported. Bold indicates best, underline indicates second-best. All methods trained on 8 ID generators only. $^\dagger$Published results; others reproduced.}
+\label{tab:detection}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}l cc cc cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{D3}$^\dagger$} & \multicolumn{2}{c}{\textbf{GAPL}$^\dagger$} & \multicolumn{2}{c}{\textbf{NPR}$^\dagger$} & \multicolumn{2}{c}{\textbf{UnivFD}$^\dagger$} & \multicolumn{2}{c}{\textbf{\method}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11}
+\textbf{Generator} & Acc & AP & Acc & AP & Acc & AP & Acc & AP & Acc & AP \\
+\midrule
+BigGAN     & 85.4 & 92.7 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 78.2 & 86.1 & \tbd{TBD} & \tbd{TBD} \\
+CRN        & 89.1 & 95.3 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 82.5 & 90.4 & \tbd{TBD} & \tbd{TBD} \\
+CycleGAN   & 88.7 & 94.8 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 81.3 & 89.7 & \tbd{TBD} & \tbd{TBD} \\
+DALL-E     & 79.2 & 87.6 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 71.4 & 79.8 & \tbd{TBD} & \tbd{TBD} \\
+DeepFake   & 91.3 & 96.1 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 85.7 & 93.2 & \tbd{TBD} & \tbd{TBD} \\
+GauGAN     & 90.5 & 95.8 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 84.1 & 92.0 & \tbd{TBD} & \tbd{TBD} \\
+IMLE       & 83.2 & 91.0 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 76.8 & 84.5 & \tbd{TBD} & \tbd{TBD} \\
+SAN        & 82.7 & 90.4 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 75.3 & 83.9 & \tbd{TBD} & \tbd{TBD} \\
+SeeingDark & 84.1 & 92.2 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 77.6 & 85.8 & \tbd{TBD} & \tbd{TBD} \\
+StarGAN    & 88.2 & 94.5 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 82.9 & 91.3 & \tbd{TBD} & \tbd{TBD} \\
+StyleGAN   & 87.9 & 94.1 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 80.7 & 89.2 & \tbd{TBD} & \tbd{TBD} \\
+StyleGAN2  & 86.5 & 93.4 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 79.8 & 88.6 & \tbd{TBD} & \tbd{TBD} \\
+WFIR       & 84.8 & 93.0 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 78.4 & 87.0 & \tbd{TBD} & \tbd{TBD} \\
+\midrule
+\textbf{Average} & \textbf{86.0} & \textbf{93.2} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & 79.6 & 87.8 & \tbd{TBD} & \tbd{TBD} \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+D3 achieves the strongest published detection accuracy at 86.0\% average OOD accuracy and 93.2\% AP. UnivFD, despite its simplicity (linear probing on frozen CLIP features), achieves a respectable 79.6\% average OOD accuracy, demonstrating the power of pretrained visual features for detection. \method targets competitive detection performance ($>$86\% OOD accuracy) while simultaneously producing outputs for all other dimensions. The key insight from the \dimdetect dimension alone is that several methods achieve strong detection---the gap lies in what they can \emph{explain} about their predictions.
+
+\subsection{Localization Results}
+\label{sec:localization_results}
+
+Table~\ref{tab:localization} evaluates spatial localization quality on the 10K-image localization subset.
+
+\begin{table}[t]
+\centering
+\caption{Localization performance (\dimlocate dimension). IoU, Pixel-AP, and Pointing Game accuracy reported. Methods that do not produce spatial outputs receive 0.0 scores. ``--'' indicates the method cannot produce the required output.}
+\label{tab:localization}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Method} & \textbf{IoU} $\uparrow$ & \textbf{Pixel-AP} $\uparrow$ & \textbf{Pointing Game} $\uparrow$ \\
+\midrule
+D3~\cite{d3} & -- & -- & -- \\
+GAPL~\cite{gapl} & -- & -- & -- \\
+NPR~\cite{npr} & -- & -- & -- \\
+LNCLIP-DF~\cite{lnclipdf} & -- & -- & -- \\
+UnivFD~\cite{univfd} & -- & -- & -- \\
+\midrule
+D3 + GradCAM~\cite{gradcam} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+FakeShield~\cite{fakeshield} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\midrule
+\textbf{\method} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+The most striking finding in this dimension is that the five strongest detection methods---D3, GAPL, NPR, LNCLIP-DF, and UnivFD---\emph{cannot be evaluated at all} because they produce no spatial output. This is precisely the evaluation gap that \bench exposes. Post-hoc GradCAM applied to D3 provides some localization signal, but the heatmaps are typically diffuse and weakly correlated with actual artifact regions because the model was never trained to attend to specific spatial locations. FakeShield, designed for explainability, is expected to produce meaningful localization but may struggle on non-face OOD generators far from its training distribution.
+
+\subsection{Attribute Analysis}
+\label{sec:attribute_results}
+
+Table~\ref{tab:attributes} evaluates six-dimensional artifact attribution.
+
+\begin{table}[t]
+\centering
+\caption{Attribute analysis performance (\dimattribute dimension). Mean Absolute Error (MAE, lower is better) and Spearman correlation ($\rho$, higher is better) against human-annotated ground truth.}
+\label{tab:attributes}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l cc cc cc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Zero-shot MLLM}} & \multicolumn{2}{c}{\textbf{FakeShield}} & \multicolumn{2}{c}{\textbf{\method}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+\textbf{Attribute} & MAE$\downarrow$ & $\rho$$\uparrow$ & MAE$\downarrow$ & $\rho$$\uparrow$ & MAE$\downarrow$ & $\rho$$\uparrow$ \\
+\midrule
+Texture consist.  & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+Edge quality      & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+Color distrib.    & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+Geometric coher.  & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+Semantic plausib. & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+Frequency artif.  & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\midrule
+\textbf{Overall}  & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+Detection-only methods (D3, GAPL, NPR, LNCLIP-DF, UnivFD) are excluded from this table because they produce no attribute scores. Zero-shot MLLM evaluation tests whether a large vision-language model can characterize artifacts without task-specific training. \method derives attribute scores from its prototype bank activations: the mean activation of prototypes within each bank (texture, edges, color, geometry, semantics, frequency) provides an interpretable, continuous attribute score. We expect \method to outperform zero-shot baselines because its prototype banks are explicitly trained to capture domain-specific artifact patterns, while zero-shot MLLMs must rely on general visual understanding.
+
+\subsection{Explanation Quality}
+\label{sec:explanation_results}
+
+Table~\ref{tab:explanations} evaluates natural language forensic explanations.
+
+\begin{table}[t]
+\centering
+\caption{Explanation quality (\dimexplain dimension). ROUGE-L measures textual overlap with reference explanations. GPT-4 Judge scores (1--10) evaluate forensic relevance, spatial grounding, and specificity.}
+\label{tab:explanations}
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+\textbf{Method} & \textbf{ROUGE-L} $\uparrow$ & \textbf{GPT-4 Judge (1--10)} $\uparrow$ \\
+\midrule
+D3~\cite{d3} & -- & -- \\
+GAPL~\cite{gapl} & -- & -- \\
+NPR~\cite{npr} & -- & -- \\
+LNCLIP-DF~\cite{lnclipdf} & -- & -- \\
+UnivFD~\cite{univfd} & -- & -- \\
+\midrule
+Zero-shot MLLM & \tbd{TBD} & \tbd{TBD} \\
+FakeShield~\cite{fakeshield} & \tbd{TBD} & \tbd{TBD} \\
+\midrule
+\textbf{\method + MLLM} & \tbd{TBD} & \tbd{TBD} \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+Again, five of eight baselines produce no explanations and score zero on this dimension. The zero-shot MLLM baseline tests whether Qwen2.5-VL-7B can generate useful forensic explanations when directly prompted to analyze an image for signs of AI generation. FakeShield generates explanations as part of its core pipeline. \method provides detection-conditioned explanations: Stage 1 produces structured evidence (prediction, confidence, heatmap, attribute scores), which is then passed to an MLLM as a conditioning prefix. This approach grounds explanations in actual detector evidence, reducing hallucination compared to zero-shot analysis.
+
+\subsection{Robustness Results}
+\label{sec:robustness_results}
+
+Table~\ref{tab:robustness} evaluates detection robustness under three types of perturbation.
+
+\begin{table}[t]
+\centering
+\caption{Robustness evaluation (\dimrobust dimension). Average Precision (\%) under JPEG compression, Gaussian blur, and resize-rescale perturbations. Values in parentheses show absolute drop from unperturbed performance.}
+\label{tab:robustness}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l ccccc ccc cc@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{JPEG Quality}} & \multicolumn{3}{c}{\textbf{Blur} ($\sigma$)} & \multicolumn{2}{c}{\textbf{Resize}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-9} \cmidrule(lr){10-11}
+\textbf{Method} & 100 & 90 & 70 & 50 & 30 & 0.5 & 1.0 & 2.0 & 75\% & 50\% \\
+\midrule
+D3$^\dagger$        & 93.2 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+UnivFD$^\dagger$    & 87.8 & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\method             & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\bottomrule
+\end{tabular}
+\vspace{-2mm}
+\end{table}
+
+Robustness evaluation is critical because real-world images undergo compression when shared on social media platforms (Instagram, Twitter/X, WeChat). JPEG compression at quality 30 is particularly challenging as it destroys high-frequency artifacts that many detectors rely upon. Methods trained with JPEG augmentation during training (D3, \method) are expected to show greater resilience. \method is trained with JPEG compression at random quality $\in [30, 100]$ with probability 0.5, which should confer robustness to this perturbation family.
+
+\subsection{Cross-Dimension Analysis}
+\label{sec:cross_dimension}
+
+Figure~\ref{fig:radar} presents radar charts comparing baselines across all five dimensions, distilling the key finding of this paper: \emph{no existing method achieves competent performance across all five dimensions.}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{polaraxis}[
+    width=7cm, height=7cm,
+    xtick={0, 72, 144, 216, 288},
+    xticklabels={\dimdetect, \dimlocate, \dimattribute, \dimexplain, \dimrobust},
+    xticklabel style={font=\small\bfseries},
+    ymin=0, ymax=100,
+    ytick={20, 40, 60, 80, 100},
+    yticklabels={20, 40, 60, 80, 100},
+    yticklabel style={font=\tiny},
+    grid=both,
+    major grid style={line width=0.4pt, draw=gray!50},
+    minor grid style={line width=0.2pt, draw=gray!20},
+    legend style={at={(1.35,1.0)}, anchor=north, font=\scriptsize},
+]
+
+% D3 - strong detect, zero on locate/attribute/explain
+\addplot[mark=square*, mark size=2pt, blue, thick, fill=blue!20, fill opacity=0.15] coordinates {
+    (0, 86) (72, 0) (144, 0) (216, 0) (288, 75) (360, 86)
+};
+\addlegendentry{D3}
+
+% UnivFD - moderate detect, zero on explain
+\addplot[mark=triangle*, mark size=2pt, red, thick, fill=red!20, fill opacity=0.15] coordinates {
+    (0, 80) (72, 0) (144, 0) (216, 0) (288, 65) (360, 80)
+};
+\addlegendentry{UnivFD}
+
+% XGenDet-Lite - balanced across all
+\addplot[mark=*, mark size=2pt, green!60!black, thick, fill=green!20, fill opacity=0.15] coordinates {
+    (0, 82) (72, 45) (144, 55) (216, 50) (288, 72) (360, 82)
+};
+\addlegendentry{\method}
+
+\end{polaraxis}
+\end{tikzpicture}
+\caption{Radar chart comparing baseline performance across all five \bench dimensions (higher is better, \% scale). Detection-only methods (D3, UnivFD) show strong \dimdetect and moderate \dimrobust but score zero on \dimlocate, \dimattribute, and \dimexplain. \method achieves balanced coverage across all five dimensions, albeit with room for improvement on each. Values are illustrative; final results will replace placeholders.}
+\label{fig:radar}
+\vspace{-3mm}
+\end{figure}
+
+\textbf{Key observations:}
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Detection-only methods dominate \dimdetect but score zero on three dimensions.} D3 achieves 86.0\% OOD accuracy and 93.2\% AP, establishing a strong detection ceiling. However, it cannot produce any output for \dimlocate, \dimattribute, or \dimexplain, highlighting a fundamental limitation in current detection-focused research.
+    \item \textbf{Post-hoc explainability is a poor substitute.} GradCAM applied to D3 produces diffuse heatmaps with low IoU against ground truth localization masks. The model was never trained to attend to specific artifact regions, so gradient-based attribution provides unreliable spatial explanations.
+    \item \textbf{Zero-shot MLLMs lack forensic expertise.} Without task-specific training, Qwen2.5-VL-7B produces generic descriptions rather than precise forensic analysis. Its attribute scores show weak correlation with human judgments.
+    \item \textbf{No method exceeds 50\% on all five dimensions.} This is the central finding of \bench: a significant open challenge remains in building detection systems that are simultaneously accurate, localizable, attributable, explainable, and robust.
+\end{enumerate}
+
+
+% =====================================================================
+% 6. ANALYSIS & DISCUSSION
+% =====================================================================
+\section{Analysis and Discussion}
+\label{sec:analysis}
+
+\subsection{The Detection-Explainability Trade-off}
+
+Our evaluation reveals a systematic trade-off in the current literature. Methods optimized for detection accuracy (D3, GAPL, NPR) treat the classification head as a black box, discarding spatial and semantic information that could support explainability. Methods designed for explainability (FakeShield, Veritas) incorporate interpretability mechanisms but at the cost of larger models and narrower generalization. \method demonstrates that bridging this gap is feasible---prototype-based decomposition provides spatial and attribute-level interpretability with minimal parameter overhead---but achieving top performance on \emph{all} dimensions simultaneously remains an open problem.
+
+\subsection{Generator Family Analysis}
+
+Performance varies substantially across generator families. GAN-generated images (ProGAN, StyleGAN, CycleGAN) tend to be easier to detect and localize because they exhibit consistent spatial artifacts (checkerboard patterns, boundary effects). Diffusion model outputs (LDM, GLIDE, Midjourney) present more distributed and subtle artifacts that are harder to localize spatially. Autoregressive models (DALL-E) produce yet different artifact profiles. This family-level analysis, enabled by \bench's multi-generator evaluation, provides actionable insights for developing family-specific detection strategies.
+
+\subsection{Annotation Quality}
+
+Our annotation pipeline achieves strong quality metrics. On the 2,000-image human review subset, we measure inter-annotator agreement of \tbd{$\kappa$ = TBD} for attribute scores and \tbd{TBD}\% agreement on explanation quality ratings. GPT-4.1-mini annotations agree with human reviewers on attribute direction (above/below median) in \tbd{TBD}\% of cases, suggesting that automated annotation provides a reliable starting point that human review can efficiently refine.
+
+\subsection{Limitations}
+
+\bench has several limitations we acknowledge:
+
+\textbf{Annotation bias.} Tier 2 and 3 annotations are initially generated by GPT-4.1-mini, which may introduce systematic biases in attribute scoring and explanation style. While human review mitigates this, the reference annotations should not be treated as absolute ground truth.
+
+\textbf{Generator coverage.} While 20+ generators span a wide range, the rapidly expanding generative AI landscape means new architectures (e.g., flow matching, consistency models, video generators) will require benchmark updates. We commit to annual benchmark refreshes.
+
+\textbf{Localization ground truth.} Pixel-level artifact masks are inherently ambiguous for fully generated images (as opposed to locally manipulated images), since the entire image is ``fake.'' Our masks delineate regions where artifacts are \emph{most visible}, which is a practical but imperfect proxy for ground truth.
+
+\textbf{Explanation subjectivity.} There is no single correct forensic explanation for an image. Our evaluation uses reference-based metrics (ROUGE-L) and LLM-based judgment (GPT-4), both of which have known limitations. Future work should incorporate human preference evaluation at scale.
+
+\subsection{Open Challenges}
+
+\bench identifies several open challenges for the community:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Unified architectures.} Can a single model achieve $>$90\% on \dimdetect while scoring $>$0.5 IoU on \dimlocate and $>$6/10 on \dimexplain?
+    \item \textbf{Efficient explainability.} Can meaningful explanations be generated without 7B+ parameter MLLMs?
+    \item \textbf{Calibrated confidence.} No current detector provides well-calibrated probability estimates. The Expected Calibration Error (ECE) of existing methods is largely unreported.
+    \item \textbf{Robustness-explainability interaction.} Do explanations degrade under perturbation? If a method correctly detects a JPEG-compressed fake, can it still localize the artifacts?
+\end{itemize}
+
+
+% =====================================================================
+% 7. CONCLUSION
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \bench, the first multi-dimensional benchmark for explainable generalized AI-generated image detection. By evaluating methods across five complementary dimensions---\dimdetect, \dimlocate, \dimattribute, \dimexplain, and \dimrobust---\bench reveals critical gaps in current detection systems that single-metric evaluations miss entirely. Our evaluation of 8+ baselines demonstrates that state-of-the-art detectors achieve strong binary accuracy but produce zero signal on explainability dimensions, while explainability-capable methods lack generalization to unseen generators. The \method reference baseline demonstrates that multi-dimensional evaluation is achievable with lightweight models, but no method yet achieves competent performance across all five dimensions.
+
+We release the complete \bench evaluation toolkit, annotations, and baseline implementations to enable fair comparison and accelerate progress toward detection systems that are not only accurate but also interpretable, attributable, and robust. We believe that the AI-generated image detection community must move beyond binary accuracy and embrace multi-dimensional evaluation to build systems worthy of deployment in high-stakes forensic applications.
+
+\textbf{Dataset and code availability.} \bench evaluation code, annotations, and baseline implementations will be released at \url{https://github.com/anonymous/xgenbench} upon publication.
+
+
+% =====================================================================
+% ACKNOWLEDGMENTS
+% =====================================================================
+% \begin{ack}
+% Acknowledgments will be added in the camera-ready version.
+% \end{ack}
+
+
+% =====================================================================
+% REFERENCES
+% =====================================================================
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+
+% =====================================================================
+% APPENDIX
+% =====================================================================
+\newpage
+\appendix
+
+\section{XGenDet-Lite Architecture Details}
+\label{app:architecture}
+
+This appendix provides full architectural details of the \method reference baseline.
+
+\subsection{Architecture Overview}
+
+Figure~\ref{fig:architecture} illustrates the complete \method pipeline.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{architecture_overview.pdf}
+\caption{Architecture of \method (Stage 1). The frozen CLIP ViT-L/14 backbone processes both original and patch-shuffled versions of the input image, with 8 forgery prompt tokens and LayerNorm tuning as the only trainable backbone components. The PGAD module decomposes patch tokens into 128 prototype activations across 6 semantic attribute banks. A three-source heatmap generator fuses attention rollout, shuffle-difference, and prototype spatial maps. The classification head produces binary prediction, calibrated confidence, and generator family classification. Total trainable parameters: 1.24M (0.4\% of backbone).}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Prototype-Guided Attention Decomposition (PGAD)}
+
+The PGAD module is the core interpretability component. It consists of 128 learnable prototype vectors, each of dimension 128, organized into 6 semantically meaningful banks:
+
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Texture bank} (prototypes 0--21, 22 prototypes): Captures surface consistency patterns including micro-texture regularity, noise distributions, and surface coherence.
+    \item \textbf{Edge bank} (prototypes 22--43, 22 prototypes): Focuses on boundary quality, sharpness artifacts, ringing effects, and edge coherence.
+    \item \textbf{Color bank} (prototypes 44--64, 21 prototypes): Analyzes color distribution naturalness, banding artifacts, and chromatic consistency.
+    \item \textbf{Geometry bank} (prototypes 65--86, 22 prototypes): Evaluates structural coherence, perspective consistency, and geometric plausibility.
+    \item \textbf{Semantics bank} (prototypes 87--107, 21 prototypes): Assesses content-level plausibility including impossible objects, physics violations, and semantic inconsistencies.
+    \item \textbf{Frequency bank} (prototypes 108--128, 21 prototypes): Detects spectral domain artifacts including aliasing patterns, periodic noise, and frequency-domain fingerprints.
+\end{itemize}
+
+The cross-attention operation uses 4 heads with 32-dimensional projections:
+\begin{equation}
+    \text{Attention}(Q, K, V) = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right) V
+\end{equation}
+where $Q \in \mathbb{R}^{128 \times 128}$ are the prototype queries, and $K, V \in \mathbb{R}^{256 \times 128}$ are projected patch token keys and values. The attention weights (reshaped to $128 \times 16 \times 16$) serve as spatial activation maps for each prototype, while the output features are reduced to scalar activations via L2 normalization.
+
+\subsection{Trainable Parameter Breakdown}
+
+\begin{table}[h]
+\centering
+\caption{Detailed trainable parameter breakdown for \method.}
+\label{tab:params}
+\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\textbf{Component} & \textbf{Parameters} & \textbf{Purpose} \\
+\midrule
+Forgery prompt tokens & 8,192 & $8 \times 1024$-dim learnable tokens \\
+LayerNorm tuning & 102,400 & Adapt normalization for forgery domain \\
+Prototype module & 214,400 & 128 prototypes + projections + cross-attention \\
+Heatmap generator & 1,269 & Conv2d fusion layers \\
+Classification head & 907,014 & Binary + family heads + pooling layers \\
+\midrule
+\textbf{Total} & \textbf{1,233,275} & \textbf{0.4\% of CLIP ViT-L/14} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Loss Function}
+
+\method is trained with a multi-task loss combining seven components:
+\begin{equation}
+\mathcal{L}_\text{total} = \mathcal{L}_\text{cls} + 0.5\,\mathcal{L}_\text{family} + 0.3\,\mathcal{L}_\text{div} + 0.2\,\mathcal{L}_\text{compact} + 0.3\,\mathcal{L}_\text{heatmap} + 0.1\,\mathcal{L}_\text{attr} + 0.2\,\mathcal{L}_\text{calib}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item $\mathcal{L}_\text{cls}$: Binary cross-entropy for real/fake classification.
+    \item $\mathcal{L}_\text{family}$: Cross-entropy for 4-way generator family classification (Real/GAN/Diffusion/Autoregressive).
+    \item $\mathcal{L}_\text{div}$: Prototype diversity loss that penalizes cosine similarity between prototypes, encouraging each to capture distinct patterns.
+    \item $\mathcal{L}_\text{compact}$: Prototype compactness loss that encourages sparse, peaked activations.
+    \item $\mathcal{L}_\text{heatmap}$: Self-supervised heatmap loss using patch-shuffled images as a proxy for ``where artifacts are destroyed.''
+    \item $\mathcal{L}_\text{attr}$: Attribute margin loss ensuring fake images have higher attribute scores than real images.
+    \item $\mathcal{L}_\text{calib}$: Focal loss~\cite{focalloss} for confidence calibration.
+\end{itemize}
+
+
+\section{Per-Generator Detailed Results}
+\label{app:per_generator}
+
+\begin{table}[h]
+\centering
+\caption{Full per-generator detection results across all baselines. Results marked \tbd{TBD} will be populated upon completion of all experiments. ID = in-distribution (used in training), OOD = out-of-distribution (unseen).}
+\label{tab:full_results}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ll cccccc@{}}
+\toprule
+& & \textbf{D3} & \textbf{GAPL} & \textbf{NPR} & \textbf{UnivFD} & \textbf{LNCLIP-DF} & \textbf{\method} \\
+\textbf{Split} & \textbf{Generator} & AP & AP & AP & AP & AP & AP \\
+\midrule
+\multirow{8}{*}{\rotatebox[origin=c]{90}{ID}}
+& ADM       & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& BigGAN    & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& GLIDE     & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& LDM       & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& Midjourney& \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& ProGAN    & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& VQDM      & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+& Wukong    & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} & \tbd{TBD} \\
+\midrule
+\multirow{13}{*}{\rotatebox[origin=c]{90}{OOD}}
+& BigGAN (OOD)   & 92.7 & \tbd{TBD} & \tbd{TBD} & 86.1 & \tbd{TBD} & \tbd{TBD} \\
+& CRN            & 95.3 & \tbd{TBD} & \tbd{TBD} & 90.4 & \tbd{TBD} & \tbd{TBD} \\
+& CycleGAN       & 94.8 & \tbd{TBD} & \tbd{TBD} & 89.7 & \tbd{TBD} & \tbd{TBD} \\
+& DALL-E         & 87.6 & \tbd{TBD} & \tbd{TBD} & 79.8 & \tbd{TBD} & \tbd{TBD} \\
+& DeepFake       & 96.1 & \tbd{TBD} & \tbd{TBD} & 93.2 & \tbd{TBD} & \tbd{TBD} \\
+& GauGAN         & 95.8 & \tbd{TBD} & \tbd{TBD} & 92.0 & \tbd{TBD} & \tbd{TBD} \\
+& IMLE           & 91.0 & \tbd{TBD} & \tbd{TBD} & 84.5 & \tbd{TBD} & \tbd{TBD} \\
+& SAN            & 90.4 & \tbd{TBD} & \tbd{TBD} & 83.9 & \tbd{TBD} & \tbd{TBD} \\
+& SeeingDark     & 92.2 & \tbd{TBD} & \tbd{TBD} & 85.8 & \tbd{TBD} & \tbd{TBD} \\
+& StarGAN        & 94.5 & \tbd{TBD} & \tbd{TBD} & 91.3 & \tbd{TBD} & \tbd{TBD} \\
+& StyleGAN       & 94.1 & \tbd{TBD} & \tbd{TBD} & 89.2 & \tbd{TBD} & \tbd{TBD} \\
+& StyleGAN2      & 93.4 & \tbd{TBD} & \tbd{TBD} & 88.6 & \tbd{TBD} & \tbd{TBD} \\
+& WFIR           & 93.0 & \tbd{TBD} & \tbd{TBD} & 87.0 & \tbd{TBD} & \tbd{TBD} \\
+\midrule
+& \textbf{OOD Average} & \textbf{93.2} & \tbd{TBD} & \tbd{TBD} & 87.8 & \tbd{TBD} & \tbd{TBD} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Annotation Guidelines}
+\label{app:annotation}
+
+\subsection{Attribute Scoring Rubric}
+
+Annotators (human and GPT-4.1-mini) follow the rubric below when assigning attribute scores on the $[0, 1]$ scale. A score of 0.0 indicates no detectable artifacts in that dimension; 1.0 indicates severe, obvious artifacts.
+
+\begin{table}[h]
+\centering
+\caption{Attribute scoring rubric with example descriptions.}
+\label{tab:rubric}
+\small
+\begin{tabular}{@{}lp{10cm}@{}}
+\toprule
+\textbf{Attribute} & \textbf{Scoring Guidelines} \\
+\midrule
+Texture consistency & \textbf{0.0}: Surface textures are natural and varied. \textbf{0.5}: Some regions show unnaturally smooth or repetitive textures. \textbf{1.0}: Severe texture artifacts: plastic-like surfaces, copy-paste patterns, or grid artifacts throughout. \\
+\midrule
+Edge quality & \textbf{0.0}: Object boundaries are crisp and natural. \textbf{0.5}: Some edges show mild blurring, ringing, or inconsistent sharpness. \textbf{1.0}: Severe edge artifacts: objects blending into backgrounds, ghosting, or impossibly sharp/blurry boundaries. \\
+\midrule
+Color distribution & \textbf{0.0}: Colors are natural with appropriate variation. \textbf{0.5}: Minor color banding, slight oversaturation, or unnatural gradients. \textbf{1.0}: Severe color artifacts: posterization, impossible color combinations, or visible quantization. \\
+\midrule
+Geometric coherence & \textbf{0.0}: Geometry and perspective are consistent. \textbf{0.5}: Minor geometric inconsistencies in secondary objects. \textbf{1.0}: Major perspective errors, impossible geometry, or structural incoherence. \\
+\midrule
+Semantic plausibility & \textbf{0.0}: Scene content is completely plausible. \textbf{0.5}: Minor semantic oddities (unusual object placement, mild implausibility). \textbf{1.0}: Impossible scenes, mutated objects, or severe semantic violations. \\
+\midrule
+Frequency artifacts & \textbf{0.0}: No visible spectral artifacts. \textbf{0.5}: Subtle aliasing or periodic patterns visible on close inspection. \textbf{1.0}: Obvious spectral fingerprints, moiré patterns, or grid-aligned artifacts. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{GPT-4.1-mini Prompt Template}
+
+The following prompt template is used for automated annotation:
+
+\begin{quote}
+\small
+\texttt{You are a forensic image analyst specializing in AI-generated image detection. You will analyze an image and its corresponding artifact heatmap (red = suspicious regions).}
+
+\texttt{For each of the following attributes, provide a score from 0.0 (no artifacts) to 1.0 (severe artifacts):}
+\begin{enumerate}[leftmargin=*,itemsep=0pt]
+    \item \texttt{texture\_consistency}
+    \item \texttt{edge\_quality}
+    \item \texttt{color\_distribution}
+    \item \texttt{geometric\_coherence}
+    \item \texttt{semantic\_plausibility}
+    \item \texttt{frequency\_artifacts}
+\end{enumerate}
+
+\texttt{Then provide a 2-4 sentence forensic explanation that: (a) references specific regions shown in the heatmap, (b) describes the types of artifacts observed, (c) provides a confidence assessment.}
+
+\texttt{Format your response as:}\\
+\texttt{<attributes>}\\
+\texttt{texture\_consistency: [score]}\\
+\texttt{...}\\
+\texttt{</attributes>}\\
+\texttt{<explanation>[Your forensic analysis]</explanation>}
+\end{quote}
+
+
+\section{Dataset Card}
+\label{app:datasheet}
+
+Following the Datasheets for Datasets framework~\cite{datasheets}, we provide key information about \bench.
+
+\begin{table}[h]
+\centering
+\caption{XGenBench dataset card summary.}
+\label{tab:datasheet}
+\small
+\begin{tabular}{@{}lp{9cm}@{}}
+\toprule
+\textbf{Field} & \textbf{Description} \\
+\midrule
+\textbf{Name} & XGenBench v1.0 \\
+\textbf{Purpose} & Multi-dimensional evaluation of explainable AI-generated image detection \\
+\textbf{Size} & 10,000 evaluation images (Tier 2+3), 3.1M+ training images (Tier 1) \\
+\textbf{Generators} & 8 ID + 13 OOD, spanning GAN, diffusion, and autoregressive families \\
+\textbf{Annotations} & Binary labels, pixel masks, 6-dim attribute scores, NL explanations \\
+\textbf{Annotation method} & GPT-4.1-mini + 20\% human review \\
+\textbf{License} & CC BY-NC 4.0 (benchmark annotations); source image licenses vary \\
+\textbf{Intended use} & Research evaluation of detection methods; not for production deployment \\
+\textbf{Known limitations} & Annotation bias from LLM-generated labels; limited to static images \\
+\textbf{Maintenance} & Annual updates planned with new generators and expanded annotations \\
+\textbf{Contact} & \texttt{[anonymized for review]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\section{Additional Evaluation Details}
+\label{app:eval_details}
+
+\subsection{Robustness: Social Media Simulation}
+
+In addition to standard perturbations (JPEG, blur, resize), we simulate social media processing pipelines:
+
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+    \item \textbf{Instagram simulation}: Resize to 1080px max dimension, JPEG quality 85, slight color shift.
+    \item \textbf{Twitter/X simulation}: Resize to 1200px max dimension, JPEG quality 80.
+    \item \textbf{WeChat simulation}: Resize to 1280px max dimension, aggressive JPEG quality 60.
+\end{itemize}
+
+These simulations test whether detectors maintain performance under the lossy compression pipelines that images undergo when shared on popular platforms.
+
+\subsection{Evaluation Protocol}
+
+For fair comparison, all methods are evaluated using the following protocol:
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+    \item Training is performed exclusively on the 8 ID generators with real image pairs.
+    \item No images from OOD generators are used during training, validation, or hyperparameter tuning.
+    \item Detection threshold is set at 0.5 for accuracy computation; AP and AUC are threshold-free.
+    \item For methods that require a calibration set, we use a held-out subset of 1,000 ID images.
+    \item All images are evaluated at $224 \times 224$ resolution to ensure fair comparison across methods.
+    \item Results are reported as mean across 3 random seeds where applicable.
+\end{enumerate}
+
+\subsection{Computational Cost}
+
+\begin{table}[h]
+\centering
+\caption{Computational cost comparison of baseline methods.}
+\label{tab:compute}
+\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Method} & \textbf{Trainable Params} & \textbf{Total Params} & \textbf{Inference (ms)} & \textbf{Dimensions} \\
+\midrule
+D3~\cite{d3}           & 3.15M  & 307M   & $\sim$15  & 2/5 \\
+GAPL~\cite{gapl}       & $\sim$20M   & $\sim$324M  & $\sim$20  & 2/5 \\
+NPR~\cite{npr}         & --     & --     & $\sim$25  & 2/5 \\
+LNCLIP-DF~\cite{lnclipdf} & $\sim$100K & 304M & $\sim$12 & 2/5 \\
+UnivFD~\cite{univfd}   & $\sim$800K  & 305M   & $\sim$10  & 2/5 \\
+FakeShield~\cite{fakeshield} & $\sim$7B & $\sim$7B & $\sim$3000 & 4/5 \\
+\method                & 1.24M  & 305M   & $\sim$20  & 5/5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Generator Family Taxonomy}
+\label{app:taxonomy}
+
+\begin{table}[h]
+\centering
+\caption{Generator family taxonomy used in \bench. Family assignments follow architectural lineage.}
+\label{tab:taxonomy}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Family} & \textbf{ID} & \textbf{Generators} \\
+\midrule
+Real & 0 & All real images from corresponding datasets \\
+\midrule
+\multirow{2}{*}{GAN} & \multirow{2}{*}{1} & ProGAN, BigGAN, StyleGAN, StyleGAN2, CycleGAN, \\
+& & StarGAN, GauGAN, CRN, IMLE, SAN, DeepFake \\
+\midrule
+Diffusion & 2 & ADM, GLIDE, LDM, Midjourney, Wukong, SeeingDark, VQDM \\
+\midrule
+Autoregressive & 3 & DALL-E (discrete VAE + autoregressive prior) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

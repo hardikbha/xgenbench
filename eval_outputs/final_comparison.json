@@ -1,0 +1,497 @@
+{
+  "methods": {
+    "XGenDet": {
+      "detect": {
+        "available": true,
+        "score": 0.9399619342171587,
+        "ap": 0.9399619342171587,
+        "accuracy": 0.8238095238095238,
+        "f1": 0.8451882845188284,
+        "precision": 0.753731343283582,
+        "recall": 0.9619047619047619,
+        "n_samples": 210,
+        "n_real": 105,
+        "n_fake": 105,
+        "per_generator": {
+          "ADM": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "BigGAN": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.8,
+            "f1": 0.8333333333333333
+          },
+          "LDM": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "Midjourney": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "VQDM": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "biggan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "crn": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.9266666666666665,
+            "acc": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "cyclegan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "dalle": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.8,
+            "f1": 0.8333333333333333
+          },
+          "deepfake": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "gaugan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "glide": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "imle": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "progan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "san": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.4859523809523809,
+            "acc": 0.3,
+            "f1": 0.22222222222222224
+          },
+          "seeingdark": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.9666666666666666,
+            "acc": 0.7,
+            "f1": 0.7692307692307693
+          },
+          "stargan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.7,
+            "f1": 0.7692307692307693
+          },
+          "stylegan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.8,
+            "f1": 0.8333333333333333
+          },
+          "stylegan2": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "whichfaceisreal": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.7861904761904761,
+            "acc": 0.5,
+            "f1": 0.6666666666666666
+          },
+          "wukong": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.8,
+            "f1": 0.8333333333333333
+          }
+        }
+      },
+      "locate": {
+        "available": true,
+        "score": 0.3090806977734679,
+        "mean_iou": 0.280953491017932,
+        "energy_concentration_10pct": 0.17441580905800774,
+        "pointing_game_accuracy": 0.5,
+        "n_with_heatmap": 210,
+        "n_without_heatmap": 0,
+        "n_total": 210,
+        "heatmap_coverage": 1.0
+      },
+      "attribute": {
+        "available": true,
+        "score": 0.4043122211495114,
+        "mean_mae": 0.661866238095238,
+        "mean_spearman": -0.059018639211478485,
+        "mae_quality_score": 0.33813376190476196,
+        "spearman_quality_score": 0.4704906803942608,
+        "per_attribute": {
+          "Texture": {
+            "mae": 0.5456155238095238,
+            "spearman": -0.11562661029331249,
+            "spearman_pvalue": 0.09468266426968923,
+            "n": 210
+          },
+          "Edges": {
+            "mae": 0.5444561428571428,
+            "spearman": -0.150621527309954,
+            "spearman_pvalue": 0.0290984910519303,
+            "n": 210
+          },
+          "Color": {
+            "mae": 0.687794,
+            "spearman": -0.030452259241586514,
+            "spearman_pvalue": 0.6608332975278837,
+            "n": 210
+          },
+          "Geometry": {
+            "mae": 0.712692,
+            "spearman": 0.008509513539983539,
+            "spearman_pvalue": 0.9024390974513026,
+            "n": 210
+          },
+          "Semantics": {
+            "mae": 0.7441024761904763,
+            "spearman": -0.17029196398321453,
+            "spearman_pvalue": 0.01346936837831037,
+            "n": 210
+          },
+          "Frequency": {
+            "mae": 0.7365372857142856,
+            "spearman": 0.10437101201921307,
+            "spearman_pvalue": 0.13166399692183614,
+            "n": 210
+          }
+        },
+        "n_matched": 210,
+        "n_missing_pred": 0,
+        "n_missing_gt": 0
+      },
+      "explain": {
+        "available": true,
+        "score": 0.7,
+        "bleu4_corpus": 1.0,
+        "bleu4_sentence_avg": 1.0,
+        "rouge_l": 1.0,
+        "faithfulness": 0.0,
+        "n_matched": 210,
+        "n_missing_explanation": 0
+      },
+      "robust": {
+        "available": false,
+        "score": 0.0
+      },
+      "overall_score": 0.5176690673388855
+    },
+    "gapl_formatted": {
+      "detect": {
+        "available": true,
+        "score": 0.914423581579666,
+        "ap": 0.914423581579666,
+        "accuracy": 0.7952380952380952,
+        "f1": 0.7597765363128492,
+        "precision": 0.918918918918919,
+        "recall": 0.6476190476190476,
+        "n_samples": 210,
+        "n_real": 105,
+        "n_fake": 105,
+        "per_generator": {
+          "ADM": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "BigGAN": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "LDM": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.81,
+            "acc": 0.9,
+            "f1": 0.9090909090909091
+          },
+          "Midjourney": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "VQDM": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.8711111111111112,
+            "acc": 0.7,
+            "f1": 0.5714285714285715
+          },
+          "biggan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.9266666666666667,
+            "acc": 0.6,
+            "f1": 0.33333333333333337
+          },
+          "crn": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.9266666666666665,
+            "acc": 0.7,
+            "f1": 0.6666666666666665
+          },
+          "cyclegan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.6861904761904761,
+            "acc": 0.4,
+            "f1": 0.0
+          },
+          "dalle": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.5944444444444444,
+            "acc": 0.4,
+            "f1": 0.0
+          },
+          "deepfake": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.888888888888889
+          },
+          "gaugan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "glide": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.711111111111111,
+            "acc": 0.6,
+            "f1": 0.33333333333333337
+          },
+          "imle": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "progan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.8261904761904761,
+            "acc": 0.7,
+            "f1": 0.6666666666666665
+          },
+          "san": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.71,
+            "acc": 0.6,
+            "f1": 0.5
+          },
+          "seeingdark": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.9,
+            "f1": 0.888888888888889
+          },
+          "stargan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "stylegan": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 1.0,
+            "f1": 1.0
+          },
+          "stylegan2": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 1.0,
+            "acc": 0.8,
+            "f1": 0.7499999999999999
+          },
+          "whichfaceisreal": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.9666666666666666,
+            "acc": 0.9,
+            "f1": 0.888888888888889
+          },
+          "wukong": {
+            "n_samples": 10,
+            "n_real": 5,
+            "n_fake": 5,
+            "ap": 0.9028571428571428,
+            "acc": 0.6,
+            "f1": 0.33333333333333337
+          }
+        }
+      },
+      "locate": {
+        "available": true,
+        "score": 0.0,
+        "mean_iou": 0.0,
+        "energy_concentration_10pct": 0.0,
+        "pointing_game_accuracy": 0.0,
+        "n_with_heatmap": 0,
+        "n_without_heatmap": 210,
+        "n_total": 210,
+        "heatmap_coverage": 0.0
+      },
+      "attribute": {
+        "available": false,
+        "score": 0.0
+      },
+      "explain": {
+        "available": false,
+        "score": 0.0
+      },
+      "robust": {
+        "available": false,
+        "score": 0.0
+      },
+      "overall_score": 0.2286058953949165
+    }
+  },
+  "comparison_summary": {
+    "detect": {
+      "XGenDet": 0.9399619342171587,
+      "gapl_formatted": 0.914423581579666
+    },
+    "locate": {
+      "XGenDet": 0.3090806977734679,
+      "gapl_formatted": 0.0
+    },
+    "attribute": {
+      "XGenDet": 0.4043122211495114,
+      "gapl_formatted": 0.0
+    },
+    "explain": {
+      "XGenDet": 0.7,
+      "gapl_formatted": 0.0
+    },
+    "robust": {
+      "XGenDet": 0.0,
+      "gapl_formatted": 0.0
+    },
+    "overall_score": {
+      "XGenDet": 0.5176690673388855,
+      "gapl_formatted": 0.2286058953949165
+    }
+  }
+}
