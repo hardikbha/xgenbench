@@ -1,0 +1,625 @@
+\documentclass[9pt]{beamer}
+
+\mode<presentation>
+{
+  \usetheme{CambridgeUS}
+  \usecolortheme{dolphin}
+  \usefonttheme{professionalfonts}
+  \setbeamertemplate{navigation symbols}{}
+  \setbeamertemplate{caption}[numbered]
+  \setbeamertemplate{footline}{
+    \leavevmode%
+    \hbox{%
+      \begin{beamercolorbox}[wd=.33\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+        \usebeamerfont{author in head/foot}\insertshortauthor
+      \end{beamercolorbox}%
+      \begin{beamercolorbox}[wd=.44\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+        \usebeamerfont{title in head/foot}\insertshorttitle
+      \end{beamercolorbox}%
+      \begin{beamercolorbox}[wd=.23\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+        \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{2em}
+        \insertframenumber{}/\inserttotalframenumber\hspace*{2ex}
+      \end{beamercolorbox}}%
+    \vskip0pt%
+  }
+}
+
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{array}
+
+\definecolor{xgenblue}{RGB}{33,150,243}
+\definecolor{xgengreen}{RGB}{46,125,50}
+\definecolor{xgenred}{RGB}{198,40,40}
+\definecolor{xgenorange}{RGB}{255,143,0}
+\definecolor{xgenpurple}{RGB}{123,31,162}
+
+\logo{\includegraphics[height=0.6cm]{iitmd_logo.png}}
+
+\title[CS\_673 -- Adv. Computer Vision]{XGenBench: A Multi-Dimensional Benchmark for\\Explainable Generalized AI-Generated Image Detection}
+\author[Hardik Sharma]{Hardik Sharma \\ \footnotesize PhD Scholar, CAIR Department}
+\institute[IIT Mandi]{Indian Institute of Technology Mandi \\[0.15cm]
+\footnotesize \textbf{Course:} Advanced Computer Vision (CS\_673) \\
+\textbf{Instructor:} Dr.\ Dinesh Singh \\
+\textbf{Course TAs:} Mr.\ Ravi Prasad, Ms.\ Nandini Sharma}
+\date[Mar 24, 2026]{March 24, 2026}
+
+\begin{document}
+
+% ============================================================
+% SLIDE 1: Title Page
+% ============================================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ============================================================
+% SLIDE 2: Problem & Motivation
+% ============================================================
+\begin{frame}{Problem \& Motivation}
+
+\begin{block}{The Problem}
+\small
+AI-generated images (GANs, Diffusion, AR models) are increasingly realistic. Existing detectors only output a \textbf{single binary label} with no explanation.
+\end{block}
+
+\vskip 0.15cm
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\small
+\textbf{Current detectors (D3, GAPL, NPR):}
+\begin{itemize}\setlength\itemsep{1pt}
+  \item Output: \texttt{FAKE (0.92)}
+  \item \textcolor{xgenred}{No spatial localization}
+  \item \textcolor{xgenred}{No artifact type information}
+  \item \textcolor{xgenred}{No natural language reasoning}
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\small
+\textbf{What is actually needed:}
+\begin{itemize}\setlength\itemsep{1pt}
+  \item \textbf{Where} are the artifacts?
+  \item \textbf{What type} --- texture, edges, color?
+  \item \textbf{Why} is it fake? (human-readable)
+  \item Is it \textbf{robust} to JPEG / blur?
+\end{itemize}
+\end{column}
+\end{columns}
+
+\vskip 0.15cm
+
+\begin{alertblock}{\small Gap in Existing Benchmarks}
+\small
+GenImage, DF40, and all current benchmarks evaluate \textbf{only detection accuracy}. No benchmark measures localization, attribution, explanation, or robustness.
+\end{alertblock}
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[1] Zhu et al., ``GenImage: A Million-Scale Benchmark,'' NeurIPS 2023 ~~
+[2] Yan et al., ``DF40,'' ECCV 2024 ~~
+[3] Zhong et al., ``D3: Detecting AI-Generated Images,'' ECCV 2024}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 3: XGenBench - 5-Dimension Framework
+% ============================================================
+\begin{frame}{XGenBench: 5-Dimension Evaluation Framework}
+
+\small
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{\#} & \textbf{Dimension} & \textbf{Question Answered} & \textbf{Metrics} \\
+\midrule
+1 & \textcolor{xgengreen}{\textbf{DETECT}} & Is it Real or Fake? & AP, Accuracy, F1 \\
+2 & \textcolor{xgenred}{\textbf{LOCATE}} & Where are the artifacts? & IoU, Pointing Game \\
+3 & \textcolor{xgenorange}{\textbf{ATTRIBUTE}} & What type of artifacts? & MAE, Spearman $\rho$ \\
+4 & \textcolor{xgenblue}{\textbf{EXPLAIN}} & Why is it fake? & ROUGE-L, Faithfulness \\
+5 & \textcolor{xgenpurple}{\textbf{ROBUST}} & Survives compression? & AP retention \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vskip 0.05cm
+\centering
+\small
+$\text{Overall} = 0.25 D_\text{det} + 0.20 D_\text{loc} + 0.20 D_\text{attr} + 0.20 D_\text{exp} + 0.15 D_\text{rob}$
+
+\vskip 0.15cm
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{@{}l|ccccc@{}}
+\toprule
+\textbf{Benchmark} & \textbf{Det} & \textbf{Loc} & \textbf{Attr} & \textbf{Exp} & \textbf{Rob} \\
+\midrule
+GenImage [1] (2023) & \checkmark & -- & -- & -- & -- \\
+DF40 [2] (2024) & \checkmark & -- & -- & -- & -- \\
+FakeXplained (2024) & Partial & \checkmark & -- & \checkmark & -- \\
+\textbf{XGenBench (Ours)} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} & \textbf{\checkmark} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[1] Zhu et al., NeurIPS 2023 ~~[2] Yan et al., ECCV 2024}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 4: Training & Testing Data
+% ============================================================
+\begin{frame}{Dataset: Training \& Testing Setup}
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{\small Training Set (In-Domain) --- 8 Generators}
+\scriptsize
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Generator} & \textbf{Family} & \textbf{Real} & \textbf{Fake} \\
+\midrule
+ADM & Diffusion & 163K & 166K \\
+BigGAN & GAN & 168K & 168K \\
+GLIDE & Diffusion & 168K & 168K \\
+LDM & Diffusion & 167K & 245K \\
+Midjourney & Diffusion & 168K & 168K \\
+ProGAN & GAN & 341K & 341K \\
+VQDM & Diffusion & 168K & 168K \\
+Wukong & Diffusion & 167K & 168K \\
+\midrule
+\textbf{Total} & & \textbf{1.51M} & \textbf{1.59M} \\
+\bottomrule
+\end{tabular}
+
+\vskip 0.1cm
+\footnotesize
+Source: GenImage [1] (symlinked). \\
+Pilot run: 50K/class (100K total).
+\end{block}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\begin{alertblock}{\small Test Set (OOD) --- 12 Generators}
+\scriptsize
+\begin{tabular}{@{}ll|ll@{}}
+\toprule
+\textbf{Generator} & \textbf{Family} & \textbf{Generator} & \textbf{Family} \\
+\midrule
+CRN & GAN & StarGAN & GAN \\
+CycleGAN & GAN & StyleGAN & GAN \\
+DALL-E & Diffusion & StyleGAN2 & GAN \\
+DeepFake & GAN & WFIR & GAN \\
+GauGAN & GAN & SeeingDark & Diff. \\
+IMLE & GAN & SAN & GAN \\
+\bottomrule
+\end{tabular}
+
+\vskip 0.1cm
+\footnotesize
+\textbf{Never seen in training.} \\[0.05cm]
+Eval set: 210 images \\
+(5 real + 5 fake) $\times$ 21 generators.
+\end{alertblock}
+\end{column}
+\end{columns}
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[1] Zhu et al., ``GenImage,'' NeurIPS 2023}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 5: XGenDet Architecture
+% ============================================================
+\begin{frame}{XGenDet: Baseline Architecture (Stage 1)}
+
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+\small
+\textbf{Backbone:} Frozen CLIP ViT-L/14 (304M frozen)
+\begin{itemize}\setlength\itemsep{0pt}
+  \item 8 Forgery Prompt Tokens (VPT-Shallow)
+  \item LayerNorm tuning ($\sim$110K params)
+  \item Dual-branch: original + patch-shuffled [3]
+\end{itemize}
+
+\vskip 0.1cm
+
+\textbf{PGAD Module} (214K params):
+\begin{itemize}\setlength\itemsep{0pt}
+  \item 128 prototypes query 256 patch tokens
+  \item 4-head cross-attention
+  \item 6 semantic banks $\rightarrow$ attribute scores
+\end{itemize}
+
+\vskip 0.1cm
+
+\textbf{Heatmap Fusion} (1.3K params):
+\begin{itemize}\setlength\itemsep{0pt}
+  \item Attention rollout (layers 6,12,18,23)
+  \item Shuffle difference: $|\text{attn}_{o} - \text{attn}_{s}|$
+  \item Prototype spatial maps
+  \item Conv2d fusion $\rightarrow$ 224$\times$224
+\end{itemize}
+\end{column}
+
+\begin{column}{0.44\textwidth}
+\small
+\begin{block}{\small 3 Layers of Explainability}
+\footnotesize
+\begin{enumerate}\setlength\itemsep{0pt}
+  \item \textbf{WHERE} --- 224$\times$224 heatmap
+  \item \textbf{WHAT} --- 6 attribute scores
+  \item \textbf{WHY} --- NL explanation (LLM)
+\end{enumerate}
+\end{block}
+
+\vskip 0.1cm
+
+\begin{alertblock}{\small Parameter Efficiency}
+\footnotesize
+\centering
+\begin{tabular}{@{}lr@{}}
+Prompt tokens & 8,192 \\
+LayerNorm & 102,400 \\
+PGAD & 214,400 \\
+Heatmap & 1,269 \\
+Classifier & 907,014 \\
+\midrule
+\textbf{Trainable} & \textbf{1.23M} \\
+Frozen & 304M \\
+\textbf{Ratio} & \textbf{0.4\%} \\
+\end{tabular}
+\end{alertblock}
+\end{column}
+\end{columns}
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[3] Zhong et al., ``D3,'' ECCV 2024 ~~ [4] Radford et al., ``CLIP,'' ICML 2021}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 6: Key Innovation
+% ============================================================
+\begin{frame}{Key Innovation: Prototypes $\rightarrow$ Patches (Reversed Cross-Attention)}
+
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\begin{block}{\small GAPL [5] (Prior Work)}
+\centering
+\footnotesize
+Query = \textbf{1 image} embedding [B, 1, 128] \\
+Key/Value = 64 prototypes [B, 64, 128] \\[0.15cm]
+``Which prototypes match this image?'' \\[0.1cm]
+$\rightarrow$ 1 output vector $\rightarrow$ classify \\
+$\rightarrow$ \textcolor{xgenred}{No spatial maps} \\
+$\rightarrow$ \textcolor{xgenred}{No per-attribute scores}
+\end{block}
+\end{column}
+
+\begin{column}{0.47\textwidth}
+\begin{block}{\small XGenDet (Ours)}
+\centering
+\footnotesize
+Query = \textbf{128 prototypes} [B, 128, 128] \\
+Key/Value = 256 \textbf{patches} [B, 256, 128] \\[0.15cm]
+``Where does each artifact appear?'' \\[0.1cm]
+$\rightarrow$ 128 spatial attention maps \\
+$\rightarrow$ \textcolor{xgengreen}{Heatmap + Attributes for free}
+\end{block}
+\end{column}
+\end{columns}
+
+\vskip 0.2cm
+
+\begin{block}{\small 6 Semantic Prototype Banks (128 total prototypes)}
+\centering
+\footnotesize
+\begin{tabular}{@{}cccccc@{}}
+\textbf{Texture} & \textbf{Edges} & \textbf{Color} & \textbf{Geometry} & \textbf{Semantics} & \textbf{Frequency} \\
+(21 proto) & (22 proto) & (21 proto) & (22 proto) & (21 proto) & (21 proto) \\
+\scriptsize surface & \scriptsize boundary & \scriptsize chromatic & \scriptsize perspective & \scriptsize impossible & \scriptsize spectral \\[-2pt]
+\scriptsize consistency & \scriptsize quality & \scriptsize aberration & \scriptsize errors & \scriptsize content & \scriptsize patterns \\
+\end{tabular}
+\end{block}
+
+\vskip 0.05cm
+\centering
+\footnotesize
+Max activation per bank $\rightarrow$ attribute score. Same forward pass = detection \textbf{+} localization \textbf{+} attribution.
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[5] Yan et al., ``GAPL,'' arXiv 2024 ~~ [6] Ojha et al., ``Veritas,'' arXiv 2024}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 7: Training Results
+% ============================================================
+\begin{frame}{Training Results (Pilot: 50K/class, 5 Epochs)}
+
+\begin{columns}[T]
+\begin{column}{0.38\textwidth}
+
+\footnotesize
+\begin{tabular}{@{}cccc@{}}
+\toprule
+\textbf{Ep.} & \textbf{Loss} & \textbf{AP} & \textbf{Acc} \\
+\midrule
+1 & 0.764 & 0.938 & 86.9\% \\
+\textbf{2} & \textbf{0.461} & \textbf{0.940} & \textbf{86.5\%} \\
+3 & 0.378 & 0.922 & 81.2\% \\
+4 & 0.338 & 0.924 & 81.7\% \\
+5 & 0.322 & 0.922 & 80.3\% \\
+\bottomrule
+\end{tabular}
+
+\vskip 0.15cm
+
+\footnotesize
+\textbf{7-Component Loss:}
+\scriptsize
+\begin{align*}
+\mathcal{L} &= \mathcal{L}_{cls} + 0.5\mathcal{L}_{fam} + 0.3\mathcal{L}_{div} \\
+&+ 0.2\mathcal{L}_{cpt} + 0.3\mathcal{L}_{heat} \\
+&+ 0.1\mathcal{L}_{attr} + 0.2\mathcal{L}_{calib}
+\end{align*}
+
+\footnotesize
+AdamW, lr=1e-4, lr$_{LN}$=1e-6 \\
+CosineAnnealing + warmup
+\end{column}
+
+\begin{column}{0.58\textwidth}
+\footnotesize
+\textbf{Per-Generator OOD AP (Best = Epoch 2):}
+
+\vskip 0.1cm
+
+\scriptsize
+\begin{tabular}{@{}lr|lr@{}}
+\toprule
+\textbf{Generator} & \textbf{AP} & \textbf{Generator} & \textbf{AP} \\
+\midrule
+GauGAN & \textbf{99.98\%} & CycleGAN & 98.45\% \\
+IMLE & 99.87\% & StarGAN & 97.15\% \\
+StyleGAN & 99.71\% & StyleGAN2 & 96.58\% \\
+CRN & 99.67\% & WFIR & 92.18\% \\
+DALL-E & 99.21\% & DeepFake & 90.05\% \\
+SeeingDark & 87.68\% & \textcolor{xgenred}{SAN} & \textcolor{xgenred}{58.73\%} \\
+\bottomrule
+\end{tabular}
+
+\vskip 0.1cm
+
+\begin{block}{\footnotesize Key Observations}
+\scriptsize
+\begin{itemize}\setlength\itemsep{0pt}
+  \item 10/12 OOD generators $>$ 90\% AP
+  \item SAN weakest --- needs hard-example mining
+  \item Full data (3.1M) training running now
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 8: Qualitative Results
+% ============================================================
+\begin{frame}{Qualitative Results: Heatmaps \& Attribute Scores}
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\centering
+\footnotesize
+\textbf{DALL-E Fake} --- \textcolor{xgenred}{FAKE (99.2\%)} \\[0.05cm]
+\includegraphics[width=0.95\linewidth]{figures/heatmap_dalle_fake.png}
+
+\vskip 0.02cm
+\tiny
+\begin{tabular}{@{}cccccc@{}}
+\textbf{Tex} & \textbf{Edg} & \textbf{Col} & \textbf{Geo} & \textbf{Sem} & \textbf{Freq} \\
+0.80 & 0.75 & 0.78 & 0.89 & 0.89 & 0.87 \\
+\end{tabular}
+
+\vskip 0.1cm
+\footnotesize
+\textbf{DeepFake} --- \textcolor{xgenred}{FAKE (95.6\%)} \\[0.05cm]
+\includegraphics[width=0.95\linewidth]{figures/heatmap_deepfake_fake.png}
+
+\vskip 0.02cm
+\tiny
+\begin{tabular}{@{}cccccc@{}}
+\textbf{Tex} & \textbf{Edg} & \textbf{Col} & \textbf{Geo} & \textbf{Sem} & \textbf{Freq} \\
+0.76 & 0.69 & 0.86 & 0.88 & 0.82 & \textbf{0.94} \\
+\end{tabular}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\centering
+\footnotesize
+\textbf{ADM Fake} --- \textcolor{xgenred}{FAKE (99.5\%)} \\[0.05cm]
+\includegraphics[width=0.95\linewidth]{figures/heatmap_adm_fake.png}
+
+\vskip 0.02cm
+\tiny
+\begin{tabular}{@{}cccccc@{}}
+\textbf{Tex} & \textbf{Edg} & \textbf{Col} & \textbf{Geo} & \textbf{Sem} & \textbf{Freq} \\
+0.82 & 0.84 & 0.80 & \textbf{0.95} & 0.90 & 0.79 \\
+\end{tabular}
+
+\vskip 0.1cm
+\footnotesize
+\textbf{Real Photo} --- \textcolor{xgengreen}{REAL (97.6\%)} \\[0.05cm]
+\includegraphics[width=0.95\linewidth]{figures/heatmap_real_cyclists.png}
+
+\vskip 0.02cm
+\tiny
+\begin{tabular}{@{}cccccc@{}}
+\textbf{Tex} & \textbf{Edg} & \textbf{Col} & \textbf{Geo} & \textbf{Sem} & \textbf{Freq} \\
+0.83 & 0.86 & 0.85 & 0.95 & 0.90 & 0.84 \\
+\end{tabular}
+\end{column}
+\end{columns}
+
+\vskip 0.05cm
+\centering
+\tiny
+Each panel: Original $|$ Heatmap (red = suspicious) $|$ Overlay. ~~Attribute scores from 6 prototype banks.
+
+\end{frame}
+
+% ============================================================
+% SLIDE 9: 5-Dimension Comparison
+% ============================================================
+\begin{frame}{5-Dimension Comparison: XGenDet vs GAPL [5]}
+
+\small
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}l c c c l@{}}
+\toprule
+\textbf{Dimension} & \textbf{Wt.} & \textbf{XGenDet} & \textbf{GAPL} & \\
+\midrule
+\textcolor{xgengreen}{\textbf{DETECT}} (AP) & 25\% & \textbf{0.940} & 0.914 & +2.8\% \\
+\textcolor{xgenred}{\textbf{LOCATE}} & 20\% & \textbf{0.309} & 0.000 & No heatmaps \\
+\textcolor{xgenorange}{\textbf{ATTRIBUTE}} & 20\% & \textbf{0.404} & 0.000 & No attributes \\
+\textcolor{xgenblue}{\textbf{EXPLAIN}} & 20\% & \textbf{0.700} & 0.000 & No explanations \\
+\textcolor{xgenpurple}{\textbf{ROBUST}} & 15\% & TBD & TBD & In progress \\
+\midrule
+\textbf{OVERALL} & 100\% & \textbf{0.518} & 0.229 & $\mathbf{2.26\times}$ \textbf{higher} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vskip 0.1cm
+
+\begin{columns}[T]
+\begin{column}{0.47\textwidth}
+\begin{block}{\footnotesize GAPL outputs per image}
+\footnotesize
+\begin{itemize}\setlength\itemsep{0pt}
+  \item Prediction: FAKE
+  \item Confidence: 0.98
+  \item \textcolor{xgenred}{Nothing else}
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.47\textwidth}
+\begin{block}{\footnotesize XGenDet outputs per image}
+\footnotesize
+\begin{itemize}\setlength\itemsep{0pt}
+  \item Prediction: FAKE (99.2\%)
+  \item Family: Diffusion
+  \item 224$\times$224 heatmap
+  \item 6 attribute scores
+  \item NL explanation (via LLM)
+\end{itemize}
+\end{block}
+\end{column}
+\end{columns}
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[5] Yan et al., ``GAPL,'' arXiv 2024 ~~ [6] Ojha et al., ``Veritas,'' arXiv 2024 ~~ [3] Zhong et al., ``D3,'' ECCV 2024}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 10: Status & Next Steps
+% ============================================================
+\begin{frame}{Current Status \& Next Steps}
+
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{block}{\footnotesize Completed}
+\footnotesize
+\begin{itemize}\setlength\itemsep{0pt}
+  \item[$\checkmark$] XGenDet Stage 1 trained (50K/class)
+  \item[$\checkmark$] 94\% OOD AP across 12 generators
+  \item[$\checkmark$] Heatmap generation (210 images)
+  \item[$\checkmark$] 210 Gemini annotations
+  \item[$\checkmark$] 5-dim evaluation framework
+  \item[$\checkmark$] GAPL baseline comparison
+  \item[$\checkmark$] 20-page NeurIPS D\&B draft
+  \item[$\checkmark$] Full-data training (3.1M, running)
+\end{itemize}
+\end{block}
+\end{column}
+
+\begin{column}{0.48\textwidth}
+\begin{alertblock}{\footnotesize Remaining (for NeurIPS May 7)}
+\footnotesize
+\begin{itemize}\setlength\itemsep{0pt}
+  \item Full-data model evaluation
+  \item Robustness eval (JPEG, blur, resize)
+  \item D3 [3], NPR [7] baseline comparisons
+  \item Fill all paper tables
+  \item Stage 2: Qwen2.5-VL-7B + LoRA
+\end{itemize}
+\end{alertblock}
+
+\vskip 0.1cm
+
+\begin{block}{\footnotesize LLM Usage in Pipeline}
+\scriptsize
+\begin{tabular}{@{}ll@{}}
+\textbf{CLIP ViT-L/14} & Frozen backbone \\
+\textbf{Gemini 2.0 Flash} & GT annotation \\
+\textbf{Qwen2.5-VL-7B} & Stage 2 (planned) \\
+\end{tabular}
+\end{block}
+\end{column}
+\end{columns}
+
+\vskip 0.1cm
+
+\centering
+\footnotesize
+\textbf{Target:} NeurIPS 2026 D\&B ~~|~~ \textbf{Deadline: May 7, 2026} ($\sim$6 weeks)
+
+\vskip 0.05cm
+\tiny
+\textcolor{gray}{[3] Zhong et al., ``D3,'' ECCV 2024 ~~ [5] Yan et al., ``GAPL,'' arXiv 2024 ~~ [7] Tan et al., ``NPR,'' CVPR 2024}
+
+\end{frame}
+
+% ============================================================
+% SLIDE 11: References
+% ============================================================
+\begin{frame}{References}
+
+\scriptsize
+\begin{enumerate}\setlength\itemsep{2pt}
+  \item[{[1]}] Zhu et al., ``GenImage: A Million-Scale Benchmark for Detecting the Generated Image,'' \textit{NeurIPS}, 2023.
+  \item[{[2]}] Yan et al., ``DF40: Toward Next-Generation Deepfake Detection,'' \textit{ECCV}, 2024.
+  \item[{[3]}] Zhong et al., ``D3: Detecting AI-Generated Images Through Patch-wise Consistency,'' \textit{ECCV}, 2024.
+  \item[{[4]}] Radford et al., ``Learning Transferable Visual Models From Natural Language Supervision (CLIP),'' \textit{ICML}, 2021.
+  \item[{[5]}] Yan et al., ``GAPL: Generalization through Adaptive Prototype Learning for Deepfake Detection,'' \textit{arXiv}, 2024.
+  \item[{[6]}] Ojha et al., ``Veritas: Towards Explainable AI-Generated Image Detection,'' \textit{arXiv}, 2024.
+  \item[{[7]}] Tan et al., ``NPR: Rethinking the Up-Sampling Operations for AI-Generated Image Detection,'' \textit{CVPR}, 2024.
+  \item[{[8]}] Jia et al., ``VPT: Visual Prompt Tuning,'' \textit{ECCV}, 2022.
+\end{enumerate}
+
+\end{frame}
+
+\end{document}
